@@ -3,9 +3,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EmployeeSQL {
-    private static final String URL  = "jdbc:mariadb://localhost:3306/hrdb";
-    private static final String USER = "root";
-    private static final String PASS = "";
+    private static final String URL  = "jdbc:mariadb://localhost:3306/hrdb?sslMode=trust";
+    private static final String USER = "hrapp";
+    private static final String PASS = "Saysaysay#01";
 
     private Connection connect() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASS);
