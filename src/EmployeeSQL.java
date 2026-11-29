@@ -3,12 +3,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EmployeeSQL {
-    private static final String URL  = "jdbc:mariadb://localhost:3306/hrdb?sslMode=trust";
-    private static final String USER = "hrapp";
-    private static final String PASS = "Saysaysay#01";
 
     private Connection connect() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASS);
+        return DriverManager.getConnection(DbConfig.URL, DbConfig.USER, DbConfig.PASS);
     }
 
     // last inserted ID (by seq, not by string sorting); null if table is empty
