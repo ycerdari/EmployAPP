@@ -510,10 +510,11 @@ public abstract class EmployeeForm extends JFrame {
         if (emp == null) return;
         boolean wasEditing = editing != null;
         try {
-            if (wasEditing) dao.update(emp); else dao.insert(emp);
+            String savedId = emp.getEmpId();
+            if (wasEditing) dao.update(emp); else savedId = dao.insertNext(emp, idGenerator);
             loadTable();
             clearForm(false);   // generates the NEXT smart code
-            pill.set((wasEditing ? "Saved changes to " : "Added ") + emp.getEmpId(), () -> Theme.OK);
+            pill.set((wasEditing ? "Saved changes to " : "Added ") + savedId, () -> Theme.OK);
         } catch (SQLException ex) {
             showError(ex);
         }
