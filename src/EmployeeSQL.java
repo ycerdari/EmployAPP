@@ -5,7 +5,7 @@ import java.util.List;
 public class EmployeeSQL {
 
     private Connection connect() throws SQLException {
-        return DriverManager.getConnection(DbConfig.URL, DbConfig.USER, DbConfig.PASS);
+        return DbConfig.connect();
     }
 
     // last inserted ID (by seq, not by string sorting); null if table is empty
@@ -19,11 +19,35 @@ public class EmployeeSQL {
     }
 
     public void insert(Employee e) throws SQLException {
+        insertWithId(e, e.getEmpId());
+    }
+
+    /** Generate at save time and retry only MariaDB duplicate-key errors. */
+    public String insertNext(Employee e, IdGenerator generator) throws SQLException {
+        String candidate = generator.nextId(getLastId());
+        for (int attempt = 0; attempt < 32; attempt++) {
+            if (candidate == null || candidate.isBlank() || candidate.length() > 30)
+                throw new SQLException("Generated employee code is invalid or too long.");
+            try {
+                insertWithId(e, candidate);
+                return candidate;
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() != 1062 || !"23000".equals(ex.getSQLState())) throw ex;
+                if (attempt == 31) throw new SQLException("Could not allocate a unique employee code after 32 attempts.", ex);
+                String next = generator.nextId(candidate);
+                if (candidate.equals(next)) throw new SQLException("ID generator did not advance.", ex);
+                candidate = next;
+            }
+        }
+        throw new SQLException("Could not allocate employee code.");
+    }
+
+    private void insertWithId(Employee e, String employeeId) throws SQLException {
         String sql = "INSERT INTO employee (emp_id, last_name, first_name, middle_initial, gender, "
                 + "birth_date, address, contact_no, email, department, position, date_hired, "
                 + "salary, status, civil_status, emergency_contact_name, emergency_contact_relationship, emergency_contact_no, employment_type, sss_no, tin_no, philhealth_no, pagibig_no) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection con = connect(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, e.getEmpId());
+            ps.setString(1, employeeId);
             ps.setString(2, e.getLastName());
             ps.setString(3, e.getFirstName());
             ps.setString(4, e.getMiddleInitial());
