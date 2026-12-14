@@ -171,6 +171,10 @@ public abstract class EmployeeForm extends JFrame {
         right.add(stat2);
         right.add(Box.createHorizontalStrut(28));
         right.add(btnTheme);
+        right.add(Box.createHorizontalStrut(12));
+        Controls.Button counterTest = new Controls.Button("Counter tester", Controls.Button.Kind.OUTLINE, null);
+        counterTest.addActionListener(e -> CounterTesterPanel.open(this));
+        right.add(counterTest);
 
         header.add(left, BorderLayout.WEST);
         header.add(right, BorderLayout.EAST);
