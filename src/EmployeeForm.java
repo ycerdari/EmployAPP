@@ -22,7 +22,7 @@ public abstract class EmployeeForm extends JFrame {
     private static final String ALL_DEPARTMENTS = "All departments";
 
     /** Your name tag in the header. Change this text to anything you like. */
-    private static final String CREDIT = "By ycerdaril | BSCS 2-5";
+    private static final String CREDIT = "Employee records";
 
     private final EmployeeSQL dao = new EmployeeSQL();
     private final String variation;
@@ -65,7 +65,7 @@ public abstract class EmployeeForm extends JFrame {
     private final Controls.Button btnHeaderNew = new Controls.Button("New employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
     private final Controls.Button btnBack = new Controls.Button("Back to directory", Controls.Button.Kind.OUTLINE, null);
     private final Controls.Button btnCounter = new Controls.Button("Counter tester", Controls.Button.Kind.OUTLINE, null);
-    private final Controls.Button btnTheme = new Controls.Button("Dark mode", Controls.Button.Kind.TOGGLE, Icons.MOON);
+    private final ThemeToggle btnTheme = new ThemeToggle();
     private final Controls.Button btnDelete = new Controls.Button("Deactivate record", Controls.Button.Kind.DANGER_GHOST, Icons.TRASH);
     private final Controls.Button btnNew = new Controls.Button("New", Controls.Button.Kind.OUTLINE, Icons.PLUS);
     private final Controls.Button btnSave = new Controls.Button("Add employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
@@ -122,29 +122,42 @@ public abstract class EmployeeForm extends JFrame {
     // =====================================================================
 
     private JComponent buildHeader() {
-        JPanel header = new Theme.Surface(new BorderLayout(20, 0), () -> Theme.CARD);
-        header.setBorder(new EmptyBorder(15, 30, 15, 30));
-        JPanel brand = new JPanel();
+        // Native desktop command bar. No hero banner, gradient, dashboard or decorative stats.
+        JPanel header = new Theme.Surface(new BorderLayout(16, 0), () -> Theme.CARD);
+        header.setBorder(new EmptyBorder(12, 28, 12, 28));
+
+        JPanel brand = new JPanel(new BorderLayout(12, 0));
         brand.setOpaque(false);
-        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
-        Theme.Label label = new Theme.Label("EMPLOYAPP  /  HUMAN RESOURCES", Theme.sans(Font.BOLD, 11), () -> Theme.LABEL);
-        Theme.Label heading = new Theme.Label("Employee Masterfile", Theme.sans(Font.BOLD, 23), () -> Theme.TEXT);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
-        brand.add(label);
-        brand.add(Box.createVerticalStrut(5));
-        brand.add(heading);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JLabel mark = new JLabel("E");
+        mark.setFont(Theme.sans(Font.BOLD, 18));
+        mark.setHorizontalAlignment(SwingConstants.CENTER);
+        mark.setForeground(Color.WHITE);
+        mark.setOpaque(true);
+        mark.setBackground(new Color(0x254D85));
+        mark.setPreferredSize(new Dimension(40, 40));
+        JPanel names = new JPanel();
+        names.setOpaque(false);
+        names.setLayout(new BoxLayout(names, BoxLayout.Y_AXIS));
+        JLabel product = new Theme.Label("EmployAPP", Theme.sans(Font.BOLD, 18), () -> Theme.TEXT);
+        JLabel context = new Theme.Label("Employee masterfile  /  " + variation,
+                Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED);
+        product.setAlignmentX(Component.LEFT_ALIGNMENT);
+        context.setAlignmentX(Component.LEFT_ALIGNMENT);
+        names.add(product);
+        names.add(Box.createVerticalStrut(3));
+        names.add(context);
+        brand.add(mark, BorderLayout.WEST);
+        brand.add(names, BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
         actions.setOpaque(false);
-        lblTotal.setFont(Theme.sans(Font.BOLD, 13));
-        actions.add(lblTotal);
-        actions.add(Box.createHorizontalStrut(16));
+        btnTheme.setToolTipText("Switch to dark mode");
         actions.add(btnCounter);
         actions.add(btnTheme);
         actions.add(btnHeaderNew);
         header.add(brand, BorderLayout.WEST);
         header.add(actions, BorderLayout.EAST);
-        header.setPreferredSize(new Dimension(900, 83));
+        header.setPreferredSize(new Dimension(900, 70));
         return header;
     }
 
@@ -200,7 +213,7 @@ public abstract class EmployeeForm extends JFrame {
         Theme.Card card = new Theme.Card(new BorderLayout(), null);
 
         // top strip: eyebrow + title on the left, status pill on the right
-        Theme.Tracked eyebrow = new Theme.Tracked("EMPLOYEE PROFILE", Theme.sans(Font.BOLD, 11), () -> Theme.EYEBROW, 2.0f);
+        Theme.Tracked eyebrow = new Theme.Tracked("EMPLOYEE DETAILS", Theme.sans(Font.BOLD, 11), () -> Theme.EYEBROW, 0.5f);
         eyebrow.setAlignmentX(Component.LEFT_ALIGNMENT);
         lblFormTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         JPanel titles = new JPanel();
@@ -225,7 +238,7 @@ public abstract class EmployeeForm extends JFrame {
         editorTabs.setFont(Theme.sans(Font.BOLD, 13));
         editorTabs.setBackground(Theme.CARD);
         editorTabs.setForeground(Theme.TEXT);
-        editorTabs.setBorder(new EmptyBorder(12, 22, 12, 22));
+        editorTabs.setBorder(new EmptyBorder(8, 16, 16, 16));
 
         editorTabs.addTab("Personal information", fields(
                 cell("Employee code", false, txtId),
@@ -312,7 +325,7 @@ public abstract class EmployeeForm extends JFrame {
         JPanel eyebrowRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         eyebrowRow.setOpaque(false);
         Icons.Glyph usersIcon = new Icons.Glyph(Icons.USERS, 22, () -> Theme.EYEBROW);
-        Theme.Tracked dirLabel = new Theme.Tracked("DIRECTORY", Theme.sans(Font.BOLD, 11), () -> Theme.EYEBROW, 2.0f);
+        Theme.Tracked dirLabel = new Theme.Tracked("EMPLOYEE RECORDS", Theme.sans(Font.BOLD, 11), () -> Theme.EYEBROW, 0.5f);
         eyebrowRow.add(usersIcon);
         eyebrowRow.add(Box.createHorizontalStrut(8));
         eyebrowRow.add(dirLabel);
@@ -331,8 +344,8 @@ public abstract class EmployeeForm extends JFrame {
         titles.add(Box.createVerticalStrut(4));
         titles.add(lblSubtitle);
 
-        txtSearch.setPreferredSize(new Dimension(300, 46));
-        cboDeptFilter.setPreferredSize(new Dimension(190, 46));
+        txtSearch.setPreferredSize(new Dimension(320, 42));
+        cboDeptFilter.setPreferredSize(new Dimension(190, 42));
         JPanel tools = new JPanel();
         tools.setOpaque(false);
         tools.setLayout(new BoxLayout(tools, BoxLayout.X_AXIS));
@@ -356,7 +369,7 @@ public abstract class EmployeeForm extends JFrame {
         Controls.styleScroll(tableScroll);
 
         // footer strip
-        Theme.Label hint = new Theme.Label("Select a row to view or edit employee details",
+        Theme.Label hint = new Theme.Label("Double-click not required: select a row to edit",
                 Theme.sans(Font.PLAIN, 13), () -> Theme.TEXT_SUBTLE);
         JPanel foot = new Theme.Surface(new BorderLayout(), () -> Theme.TABLE_FOOT);
         foot.setBorder(new EmptyBorder(16, 32, 16, 32));
@@ -403,8 +416,13 @@ public abstract class EmployeeForm extends JFrame {
         btnDelete.addActionListener(e -> onDelete());
         btnTheme.addActionListener(e -> {
             Theme.setDark(!Theme.isDark());
-            btnTheme.setText(Theme.isDark() ? "Light mode" : "Dark mode");
-            btnTheme.setIconPainter(Theme.isDark() ? Icons.SUN : Icons.MOON);
+            btnTheme.updateDescription();
+            if (editorTabs != null) {
+                editorTabs.setBackground(Theme.CARD);
+                editorTabs.setForeground(Theme.TEXT);
+            }
+            SwingUtilities.updateComponentTreeUI(this);
+            getContentPane().revalidate();
             getContentPane().repaint();
         });
 
