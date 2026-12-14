@@ -65,7 +65,7 @@ public abstract class EmployeeForm extends JFrame {
     private final Controls.Button btnHeaderNew = new Controls.Button("New employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
     private final Controls.Button btnBack = new Controls.Button("Back to directory", Controls.Button.Kind.OUTLINE, null);
     private final Controls.Button btnCounter = new Controls.Button("Counter tester", Controls.Button.Kind.OUTLINE, null);
-    private final Controls.Button btnTheme = new Controls.Button("Light mode", Controls.Button.Kind.TOGGLE, Icons.SUN);
+    private final Controls.Button btnTheme = new Controls.Button("Dark mode", Controls.Button.Kind.TOGGLE, Icons.MOON);
     private final Controls.Button btnDelete = new Controls.Button("Deactivate record", Controls.Button.Kind.DANGER_GHOST, Icons.TRASH);
     private final Controls.Button btnNew = new Controls.Button("New", Controls.Button.Kind.OUTLINE, Icons.PLUS);
     private final Controls.Button btnSave = new Controls.Button("Add employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
@@ -186,8 +186,12 @@ public abstract class EmployeeForm extends JFrame {
         txtSearch.requestFocusInWindow();
     }
 
-    private void showEditor() {
+    private void showEditorKeepingTab() {
         ((CardLayout) workspace.getLayout()).show(workspace, "editor");
+    }
+
+    private void showEditor() {
+        showEditorKeepingTab();
         if (editorTabs != null) editorTabs.setSelectedIndex(0);
         txtLast.requestFocusInWindow();
     }
@@ -656,6 +660,15 @@ public abstract class EmployeeForm extends JFrame {
 
     private Employee problem(String message, JComponent focus) {
         Dialogs.notice(this, "Please check the form", message);
+        if (editorTabs != null) {
+            for (int i = 0; i < editorTabs.getTabCount(); i++) {
+                if (SwingUtilities.isDescendingFrom(focus, editorTabs.getComponentAt(i))) {
+                    editorTabs.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        showEditorKeepingTab();
         focus.requestFocusInWindow();
         return null;
     }
