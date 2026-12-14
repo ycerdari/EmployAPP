@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  * THE DESIGN FILE.
  * Every color and font of the app lives here, so this is the place to make the
  * design yours: change a hex value and the whole app follows.
- * Two palettes are included: dark (the default) and light.
+ * Two palettes are included: light (the default) and dark.
  */
 public final class Theme {
     private Theme() {}
@@ -69,8 +69,8 @@ public final class Theme {
             HEADER_TEXT = c(0x17243A); HEADER_MUTED = c(0x64748B); HEADER_LINE = c(0xE4E9F0);
             CARD = c(0xFFFFFF); CARD_LINE = c(0xE3E9F0);
             INPUT_BG = c(0xFFFFFF); WELL = c(0xF6F8FB); INPUT_BORDER = c(0xC9D3E0);
-            TEXT = c(0x18263C); TEXT_MUTED = c(0x526279); TEXT_SUBTLE = c(0x7C8BA0);
-            LABEL = c(0x55657B); PLACEHOLDER = c(0x98A4B4);
+            TEXT = c(0x18263C); TEXT_MUTED = c(0x526279); TEXT_SUBTLE = c(0x607087);
+            LABEL = c(0x55657B); PLACEHOLDER = c(0x66768A);
             TEAL = c(0x254D85); TEAL_HOVER = c(0x193F73); TEAL_TEXT = c(0x254D85);
             TEAL_MINT = c(0x254D85); EYEBROW = c(0x4B6486);
             LINE_START = c(0x254D85); LINE_END = c(0x254D85);
@@ -78,7 +78,7 @@ public final class Theme {
             DANGER = c(0xB5434F); OK = c(0x247451); WARN = c(0x966818);
             ACTIVE_BG = c(0xE4F5EC); ACTIVE_FG = c(0x23714E);
             LEAVE_BG = c(0xFFF3D8); LEAVE_FG = c(0x8B6013);
-            OFF_BG = c(0xEDF0F5); OFF_FG = c(0x68778C);
+            OFF_BG = c(0xEDF0F5); OFF_FG = c(0x526176);
             AVATAR_BG = c(0xE7EDF5); AVATAR_FG = c(0x435873);
             THUMB = c(0xC7D1DD); THUMB_HOVER = c(0x97A8BC);
             OUTLINE_BORDER = c(0xC6D1DF);
@@ -98,7 +98,7 @@ public final class Theme {
         return names[names.length - 1];
     }
 
-    public static final String SANS = pick("Aptos", "Segoe UI Variable", "Segoe UI", "Inter", "Dialog");
+    public static final String SANS = pick("Segoe UI Variable Text", "Segoe UI", "Inter", "Aptos", "Dialog");
     public static final String MONO = pick("JetBrains Mono", "Consolas", "Monospaced");
 
     public static Font sans(int style, int size) { return new Font(SANS, style, size); }
@@ -184,7 +184,7 @@ public final class Theme {
 
     /** The rounded white/navy panels (form card, directory card). */
     public static class Card extends JPanel {
-        private static final int RADIUS = 8;
+        private static final int RADIUS = 6;
         public Card(LayoutManager lm, Insets padding) {
             super(lm);
             setOpaque(false);
