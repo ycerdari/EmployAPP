@@ -26,7 +26,7 @@ public class EmployeeTable extends JTable {
         setOpaque(false);
         setShowGrid(false);
         setIntercellSpacing(new Dimension(0, 0));
-        setRowHeight(70);
+        setRowHeight(60);
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setFillsViewportHeight(true);
         setAutoResizeMode(AUTO_RESIZE_ALL_COLUMNS);
@@ -40,7 +40,7 @@ public class EmployeeTable extends JTable {
         header.setReorderingAllowed(false);
         header.setResizingAllowed(false);
         header.setDefaultRenderer(new HeaderCell());
-        header.setPreferredSize(new Dimension(10, 48));
+        header.setPreferredSize(new Dimension(10, 44));
         sorter.addRowSorterListener(e -> header.repaint());
 
         MouseAdapter hover = new MouseAdapter() {
@@ -214,7 +214,7 @@ public class EmployeeTable extends JTable {
 
             switch (col) {
                 case 0: {
-                    int d = 42, ax = padL, ay = (h - d) / 2;
+                    int d = 34, ax = padL, ay = (h - d) / 2;
                     g2.setColor(Theme.AVATAR_BG);
                     g2.fillOval(ax, ay, d, d);
                     g2.setFont(Theme.sans(Font.BOLD, 13));
@@ -223,8 +223,8 @@ public class EmployeeTable extends JTable {
                     g2.setColor(Theme.AVATAR_FG);
                     g2.drawString(ini, ax + (d - fm.stringWidth(ini)) / 2, ay + (d - fm.getHeight()) / 2 + fm.getAscent());
 
-                    int tx = ax + d + 14;
-                    g2.setFont(Theme.sans(Font.BOLD, 14));
+                    int tx = ax + d + 12;
+                    g2.setFont(Theme.sans(Font.BOLD, 13));
                     fm = g2.getFontMetrics();
                     g2.setColor(Theme.TEXT);
                     g2.drawString(Theme.fit(fm, fullName(emp), w - tx - 10), tx, baseline(fm, h / 2 - 9));
@@ -263,11 +263,11 @@ public class EmployeeTable extends JTable {
                     else if (key.startsWith("on")) { bg = Theme.LEAVE_BG; fg = Theme.LEAVE_FG; }
                     g2.setFont(Theme.sans(Font.BOLD, 12));
                     fm = g2.getFontMetrics();
-                    int pw = fm.stringWidth(label) + 28, ph = 28;
+                    int pw = fm.stringWidth(label) + 24, ph = 25;
                     g2.setColor(bg);
                     g2.fillRoundRect(padL, (h - ph) / 2, pw, ph, ph, ph);
                     g2.setColor(fg);
-                    g2.drawString(label, padL + 14, baseline(fm, h / 2));
+                    g2.drawString(label, padL + 12, baseline(fm, h / 2));
                     break;
                 }
                 default: {
