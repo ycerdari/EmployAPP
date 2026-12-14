@@ -4,12 +4,7 @@ import javax.swing.SwingUtilities;
 public class EmployeeFormV1 extends EmployeeForm {
 
     public EmployeeFormV1() {
-        super("Variation 1: standard code counter");
-    }
-
-    @Override
-    protected String generateNextId(String lastId) {
-        return SmartCounterV1.nextId(lastId);
+        super("Variation 1: standard code counter", SmartCounterV1::nextId);
     }
 
     public static void main(String[] args) {
