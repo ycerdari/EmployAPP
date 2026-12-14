@@ -3,26 +3,18 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
-import java.awt.geom.RoundRectangle2D;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.TreeSet;
-import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 /** Shared employee masterfile screen with an injected ID generator. */
 public abstract class EmployeeForm extends JFrame {
 
     private final IdGenerator idGenerator;
 
-    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$");
     private static final String ALL_DEPARTMENTS = "All departments";
-
-    /** Your name tag in the header. Change this text to anything you like. */
-    private static final String CREDIT = "Employee records";
 
     private final EmployeeSQL dao = new EmployeeSQL();
     private final String variation;
@@ -59,30 +51,34 @@ public abstract class EmployeeForm extends JFrame {
     private final EmployeeTable table = new EmployeeTable();
     private JScrollPane tableScroll;
     private final JPanel workspace = new JPanel(new CardLayout());
-    private JTabbedPane editorTabs;
+    private final JPanel editorSections = new JPanel(new CardLayout());
+    private final java.util.List<JComponent> sectionPages = new ArrayList<>();
+    private final java.util.List<NavigationButton> sectionButtons = new ArrayList<>();
+    private final NavigationButton navEmployees = new NavigationButton("Employees", Icons.USERS);
+    private final NavigationButton navNew = new NavigationButton("New employee", Icons.PLUS);
+    private final NavigationButton navCounter = new NavigationButton("Counter tester", Icons.CHECK);
+    private boolean editorOpen;
+    private int selectedSection;
 
     // ---- buttons ----
     private final Controls.Button btnHeaderNew = new Controls.Button("New employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
-    private final Controls.Button btnBack = new Controls.Button("Back to directory", Controls.Button.Kind.OUTLINE, null);
-    private final Controls.Button btnCounter = new Controls.Button("Counter tester", Controls.Button.Kind.OUTLINE, null);
+    private final Controls.Button btnBack = new Controls.Button("Cancel", Controls.Button.Kind.OUTLINE, null);
+    private final Controls.Button btnEdit = new Controls.Button("Edit selected", Controls.Button.Kind.OUTLINE, null);
     private final ThemeToggle btnTheme = new ThemeToggle();
     private final Controls.Button btnDelete = new Controls.Button("Deactivate record", Controls.Button.Kind.DANGER_GHOST, Icons.TRASH);
-    private final Controls.Button btnNew = new Controls.Button("New", Controls.Button.Kind.OUTLINE, Icons.PLUS);
     private final Controls.Button btnSave = new Controls.Button("Add employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
 
     // ---- live texts ----
-    private final Theme.Label lblTotal = new Theme.Label("0 employees", Theme.sans(Font.BOLD, 13), () -> Theme.TEXT_MUTED);
-    private final Theme.Label lblNext = new Theme.Label("", Theme.mono(Font.BOLD, 18), () -> Theme.TEAL_MINT);
+    private final Theme.Label lblRecordCode = new Theme.Label("", Theme.mono(Font.PLAIN, 12), () -> Theme.TEXT_MUTED);
     private final Theme.Label lblFormTitle = new Theme.Label("Create a new employee", Theme.sans(Font.BOLD, 24), () -> Theme.TEXT);
     private final Theme.Label lblSubtitle = new Theme.Label("", Theme.sans(Font.PLAIN, 14), () -> Theme.LABEL);
     private final Theme.Label lblShowing = new Theme.Label("", Theme.sans(Font.PLAIN, 13), () -> Theme.TEXT_SUBTLE);
-    private final StatusPill pill = new StatusPill();
+    private final Theme.Label lblMessage = new Theme.Label("Ready", Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED);
 
     private boolean adjusting = false;
     /** The employee being edited, or null when the form is in "create" mode. */
     private Employee editing = null;
     private java.util.List<String> baseline = java.util.Collections.emptyList();
-    private boolean restoringSelection;
 
     protected EmployeeForm(String variation, IdGenerator idGenerator) {
         this.idGenerator = java.util.Objects.requireNonNull(idGenerator);
@@ -102,19 +98,14 @@ public abstract class EmployeeForm extends JFrame {
 
         txtId.setEditable(false);
 
-        Page page = new Page();
-        page.add(buildHeader(), BorderLayout.NORTH);
-        page.add(buildBody(), BorderLayout.CENTER);
-        page.add(buildFooter(), BorderLayout.SOUTH);
-
-        JScrollPane scroll = new JScrollPane(page);
-        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        Controls.styleScroll(scroll);
-        add(scroll, BorderLayout.CENTER);
+        add(buildHeader(), BorderLayout.NORTH);
+        add(buildBody(), BorderLayout.CENTER);
+        add(buildFooter(), BorderLayout.SOUTH);
 
         wireEvents();
         loadTable();
         clearForm();
+        showDirectory();
     }
 
     // =====================================================================
@@ -122,195 +113,248 @@ public abstract class EmployeeForm extends JFrame {
     // =====================================================================
 
     private JComponent buildHeader() {
-        // Native desktop command bar. No hero banner, gradient, dashboard or decorative stats.
-        JPanel header = new Theme.Surface(new BorderLayout(16, 0), () -> Theme.CARD);
-        header.setBorder(new EmptyBorder(12, 28, 12, 28));
-
-        JPanel brand = new JPanel(new BorderLayout(12, 0));
+        JPanel bar = new Theme.Surface(new BorderLayout(16, 0), () -> Theme.CARD);
+        bar.setBorder(new EmptyBorder(12, 22, 12, 22));
+        JPanel brand = new JPanel();
         brand.setOpaque(false);
-        JLabel mark = new JLabel("E");
-        mark.setFont(Theme.sans(Font.BOLD, 18));
-        mark.setHorizontalAlignment(SwingConstants.CENTER);
-        mark.setForeground(Color.WHITE);
-        mark.setOpaque(true);
-        mark.setBackground(new Color(0x254D85));
-        mark.setPreferredSize(new Dimension(40, 40));
-        JPanel names = new JPanel();
-        names.setOpaque(false);
-        names.setLayout(new BoxLayout(names, BoxLayout.Y_AXIS));
-        JLabel product = new Theme.Label("EmployAPP", Theme.sans(Font.BOLD, 18), () -> Theme.TEXT);
-        JLabel context = new Theme.Label("Employee masterfile  /  " + variation,
-                Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED);
-        product.setAlignmentX(Component.LEFT_ALIGNMENT);
-        context.setAlignmentX(Component.LEFT_ALIGNMENT);
-        names.add(product);
-        names.add(Box.createVerticalStrut(3));
-        names.add(context);
-        brand.add(mark, BorderLayout.WEST);
-        brand.add(names, BorderLayout.CENTER);
+        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
+        JLabel name = new Theme.Label("EmployAPP", Theme.sans(Font.BOLD, 21), () -> Theme.TEXT);
+        JLabel subtitle = new Theme.Label("Employee Masterfile (201)", Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED);
+        name.setAlignmentX(Component.LEFT_ALIGNMENT);
+        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        brand.add(name);
+        brand.add(Box.createVerticalStrut(2));
+        brand.add(subtitle);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
-        actions.setOpaque(false);
-        btnTheme.setToolTipText("Switch to dark mode");
-        actions.add(btnCounter);
-        actions.add(btnTheme);
-        actions.add(btnHeaderNew);
-        header.add(brand, BorderLayout.WEST);
-        header.add(actions, BorderLayout.EAST);
-        header.setPreferredSize(new Dimension(900, 70));
+        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        tools.setOpaque(false);
+        tools.add(new Theme.Label(variation, Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED));
+        tools.add(btnTheme);
+        bar.add(brand, BorderLayout.WEST);
+        bar.add(tools, BorderLayout.EAST);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.add(bar, BorderLayout.CENTER);
+        header.add(new Theme.Divider(), BorderLayout.SOUTH);
         return header;
-    }
-
-    private JComponent statBlock(String caption, JLabel value) {
-        Theme.Tracked cap = new Theme.Tracked(caption, Theme.sans(Font.BOLD, 11), () -> Theme.HEADER_MUTED, 1.8f)
-                .align(SwingConstants.RIGHT);
-        cap.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        value.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        value.setHorizontalAlignment(SwingConstants.RIGHT);
-        JPanel p = new JPanel();
-        p.setOpaque(false);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.add(cap);
-        p.add(Box.createVerticalStrut(7));
-        p.add(value);
-        return p;
     }
 
     private JComponent buildBody() {
         workspace.setOpaque(false);
         workspace.add(paddedView(buildDirectoryCard()), "directory");
-        JScrollPane editorScroll = new JScrollPane(paddedView(buildFormCard()));
-        editorScroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        editorScroll.getVerticalScrollBar().setUnitIncrement(20);
-        Controls.styleScroll(editorScroll);
-        workspace.add(editorScroll, "editor");
-        return workspace;
+        workspace.add(paddedView(buildFormCard()), "editor");
+        JPanel root = new JPanel(new BorderLayout());
+        root.setOpaque(false);
+        root.add(buildSidebar(), BorderLayout.WEST);
+        root.add(workspace, BorderLayout.CENTER);
+        return root;
+    }
+
+    private JComponent buildSidebar() {
+        JPanel rail = new Theme.Surface(new BorderLayout(), () -> Theme.CARD);
+        rail.setPreferredSize(new Dimension(188, 0));
+        JPanel links = new JPanel();
+        links.setOpaque(false);
+        links.setBorder(new EmptyBorder(24, 10, 12, 10));
+        links.setLayout(new BoxLayout(links, BoxLayout.Y_AXIS));
+        JLabel heading = new Theme.Label("WORKSPACE", Theme.sans(Font.BOLD, 10), () -> Theme.TEXT_MUTED);
+        heading.setBorder(new EmptyBorder(0, 12, 10, 0));
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        links.add(heading);
+        for (NavigationButton b : new NavigationButton[]{navEmployees, navNew, navCounter}) {
+            b.setAlignmentX(Component.LEFT_ALIGNMENT);
+            links.add(b);
+            links.add(Box.createVerticalStrut(4));
+        }
+        JLabel caption = new Theme.Label("Employee administration", Theme.sans(Font.PLAIN, 11), () -> Theme.TEXT_MUTED);
+        caption.setBorder(new EmptyBorder(10, 15, 18, 6));
+        rail.add(links, BorderLayout.NORTH);
+        rail.add(caption, BorderLayout.SOUTH);
+        JPanel frame = new JPanel(new BorderLayout());
+        frame.setOpaque(false);
+        frame.add(rail, BorderLayout.CENTER);
+        frame.add(new JComponent() {
+            @Override public Dimension getPreferredSize() { return new Dimension(1, 0); }
+            @Override protected void paintComponent(Graphics g) {
+                g.setColor(Theme.CARD_LINE);
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+        }, BorderLayout.EAST);
+        return frame;
     }
 
     private JComponent paddedView(JComponent content) {
         JPanel p = new Theme.Surface(new BorderLayout(), () -> Theme.PAGE);
-        p.setBorder(new EmptyBorder(24, 30, 22, 30));
+        p.setBorder(new EmptyBorder(22, 24, 22, 24));
         p.add(content, BorderLayout.CENTER);
         return p;
     }
 
     private void showDirectory() {
+        editorOpen = false;
         ((CardLayout) workspace.getLayout()).show(workspace, "directory");
-        txtSearch.requestFocusInWindow();
+        navEmployees.setCurrent(true);
+        navNew.setCurrent(false);
+        btnEdit.setEnabled(table.getSelectedEmployee() != null);
     }
 
     private void showEditorKeepingTab() {
+        editorOpen = true;
         ((CardLayout) workspace.getLayout()).show(workspace, "editor");
+        navEmployees.setCurrent(editing != null);
+        navNew.setCurrent(editing == null);
     }
 
     private void showEditor() {
         showEditorKeepingTab();
-        if (editorTabs != null) editorTabs.setSelectedIndex(0);
+        selectSection(0);
         txtLast.requestFocusInWindow();
     }
 
-    private JComponent buildFormCard() {
-        Theme.Card card = new Theme.Card(new BorderLayout(), null);
+    private void beginNew() {
+        if (editorOpen && !confirmDiscard()) return;
+        clearForm();
+        showEditor();
+    }
 
-        // top strip: eyebrow + title on the left, status pill on the right
-        Theme.Tracked eyebrow = new Theme.Tracked("EMPLOYEE DETAILS", Theme.sans(Font.BOLD, 11), () -> Theme.EYEBROW, 0.5f);
-        eyebrow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblFormTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+    private void leaveEditor() {
+        if (!editorOpen) return;
+        if (!confirmDiscard()) return;
+        clearForm();
+        showDirectory();
+    }
+
+    private void editSelected() {
+        Employee selected = table.getSelectedEmployee();
+        if (selected == null || editorOpen) return;
+        editing = selected;
+        fillForm(selected);
+        baseline = snapshot();
+        refreshMode();
+        showEditor();
+    }
+
+    private JComponent buildFormCard() {
+        Theme.Card panel = new Theme.Card(new BorderLayout(), null);
+        JPanel heading = new JPanel(new BorderLayout(12, 0));
+        heading.setOpaque(false);
+        heading.setBorder(new EmptyBorder(20, 24, 18, 24));
         JPanel titles = new JPanel();
         titles.setOpaque(false);
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(eyebrow);
-        titles.add(Box.createVerticalStrut(6));
+        lblFormTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblRecordCode.setAlignmentX(Component.LEFT_ALIGNMENT);
         titles.add(lblFormTitle);
+        titles.add(Box.createVerticalStrut(5));
+        titles.add(lblRecordCode);
+        heading.add(titles, BorderLayout.WEST);
+        heading.add(new Theme.Label("Required fields are marked *", Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED), BorderLayout.EAST);
 
-        JPanel pillWrap = new JPanel(new GridBagLayout());
-        pillWrap.setOpaque(false);
-        pillWrap.add(pill);
-
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.setBorder(new EmptyBorder(26, 32, 22, 32));
-        top.add(titles, BorderLayout.WEST);
-        top.add(pillWrap, BorderLayout.EAST);
-
-        // A real desktop editor groups related fields; the directory remains separate.
-        editorTabs = new JTabbedPane(JTabbedPane.TOP);
-        editorTabs.setFont(Theme.sans(Font.BOLD, 13));
-        editorTabs.setBackground(Theme.CARD);
-        editorTabs.setForeground(Theme.TEXT);
-        editorTabs.setBorder(new EmptyBorder(8, 16, 16, 16));
-
-        editorTabs.addTab("Personal information", fields(
+        JPanel tabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        tabs.setOpaque(false);
+        tabs.setBorder(new EmptyBorder(0, 18, 8, 18));
+        editorSections.setOpaque(false);
+        addSection(tabs, "Personal", fields("Personal information", "Identity and contact details.",
                 cell("Employee code", false, txtId),
                 cell("Last name", true, txtLast),
                 cell("First name", true, txtFirst),
                 cell("Middle initial", false, txtMI),
                 cell("Gender", false, cboGender),
-                cell("Birth date  (YYYY-MM-DD)", false, txtBirth),
+                cell("Birth date (YYYY-MM-DD)", false, txtBirth),
                 cell("Civil status", false, txtCivilStatus),
                 cell("Email address", true, txtEmail),
                 cell("Mobile number", false, txtContact),
                 cell("Home address", false, txtAddress)));
-
-        editorTabs.addTab("Employment details", fields(
+        addSection(tabs, "Employment", fields("Employment details", "Department, role, compensation and employment status.",
                 cell("Department", false, txtDept),
                 cell("Job title", false, txtPosition),
                 cell("Employment type", false, txtEmploymentType),
                 cell("Employment status", false, cboStatus),
-                cell("Date hired  (YYYY-MM-DD)", false, txtHired),
+                cell("Date hired (YYYY-MM-DD)", false, txtHired),
                 cell("Monthly salary (PHP)", false, txtSalary)));
-
-        editorTabs.addTab("Emergency contact", fields(
+        addSection(tabs, "Emergency contact", fields("Emergency contact", "Provide all three details when adding an emergency contact.",
                 cell("Contact name", false, txtEmergencyContactName),
                 cell("Relationship", false, txtEmergencyContactRelationship),
                 cell("Mobile number", false, txtEmergencyContactNo)));
-
-        editorTabs.addTab("Government identifiers", fields(
+        addSection(tabs, "Government IDs", fields("Government identifiers", "Optional identification numbers for the employee record.",
                 cell("SSS number", false, txtSssNo),
                 cell("TIN", false, txtTinNo),
                 cell("PhilHealth number", false, txtPhilhealthNo),
                 cell("Pag-IBIG number", false, txtPagibigNo)));
 
-        // bottom strip: delete on the left, New + Save on the right
-        JPanel rightButtons = new JPanel();
-        rightButtons.setOpaque(false);
-        rightButtons.setLayout(new BoxLayout(rightButtons, BoxLayout.X_AXIS));
-        rightButtons.add(btnBack);
-        rightButtons.add(Box.createHorizontalStrut(10));
-        rightButtons.add(btnSave);
-
-        JPanel actions = new JPanel(new BorderLayout());
-        actions.setOpaque(false);
-        actions.setBorder(new EmptyBorder(20, 24, 22, 32));
-        actions.add(btnDelete, BorderLayout.WEST);
-        actions.add(rightButtons, BorderLayout.EAST);
-
-        card.add(top, BorderLayout.NORTH);
-        card.add(editorTabs, BorderLayout.CENTER);
-        card.add(actions, BorderLayout.SOUTH);
-        return card;
+        JPanel actionBar = new Theme.Surface(new BorderLayout(12, 0), () -> Theme.CARD);
+        actionBar.setBorder(new EmptyBorder(12, 24, 12, 24));
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.setOpaque(false);
+        right.add(btnBack);
+        right.add(btnSave);
+        actionBar.add(btnDelete, BorderLayout.WEST);
+        actionBar.add(right, BorderLayout.EAST);
+        panel.add(Theme.stack(heading, tabs, new Theme.Divider()), BorderLayout.NORTH);
+        panel.add(editorSections, BorderLayout.CENTER);
+        panel.add(Theme.stack(new Theme.Divider(), actionBar), BorderLayout.SOUTH);
+        selectSection(0);
+        return panel;
     }
 
-    private JPanel fields(JComponent... components) {
-        JPanel grid = new JPanel(new GridLayout(0, 2, 20, 22));
+    private void addSection(JPanel tabs, String title, JComponent page) {
+        final int index = sectionPages.size();
+        sectionPages.add(page);
+        NavigationButton button = new NavigationButton(title, null);
+        button.setCompact(true);
+        button.addActionListener(e -> selectSection(index));
+        sectionButtons.add(button);
+        tabs.add(button);
+        JScrollPane scroll = new JScrollPane(page);
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        Controls.styleScroll(scroll);
+        editorSections.add(scroll, Integer.toString(index));
+    }
+
+    private void selectSection(int index) {
+        if (index < 0 || index >= sectionPages.size()) return;
+        selectedSection = index;
+        ((CardLayout) editorSections.getLayout()).show(editorSections, Integer.toString(index));
+        for (int i = 0; i < sectionButtons.size(); i++) sectionButtons.get(i).setCurrent(i == index);
+    }
+
+    private JPanel fields(String title, String detail, JComponent... components) {
+        // Restrict reading width and keep shorter sections naturally sized.
+        JPanel grid = new JPanel(new GridLayout(0, 2, 20, 14));
         grid.setOpaque(false);
-        grid.setBorder(new EmptyBorder(26, 20, 28, 20));
-        for (JComponent component : components) grid.add(component);
+        for (JComponent c : components) grid.add(c);
         if (components.length % 2 != 0) {
             JPanel filler = new JPanel();
             filler.setOpaque(false);
             grid.add(filler);
         }
-        JPanel container = new JPanel(new BorderLayout());
-        container.setOpaque(false);
-        container.add(grid, BorderLayout.NORTH);
-        return container;
+
+        JPanel content = new JPanel();
+        content.setOpaque(false);
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        JLabel sectionTitle = new Theme.Label(title, Theme.sans(Font.BOLD, 17), () -> Theme.TEXT);
+        JLabel description = new Theme.Label(detail, Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED);
+        for (JComponent c : new JComponent[]{sectionTitle, description, grid}) c.setAlignmentX(Component.LEFT_ALIGNMENT);
+        grid.setMaximumSize(new Dimension(880, grid.getPreferredSize().height));
+        content.add(sectionTitle);
+        content.add(Box.createVerticalStrut(5));
+        content.add(description);
+        content.add(Box.createVerticalStrut(22));
+        content.add(grid);
+
+        JPanel page = new Theme.Surface(new BorderLayout(), () -> Theme.CARD);
+        page.setBorder(new EmptyBorder(24, 24, 24, 24));
+        page.add(content, BorderLayout.NORTH);
+        return page;
     }
 
     private JPanel cell(String label, boolean required, JComponent field) {
-        Theme.Tracked l = new Theme.Tracked(label, Theme.sans(Font.BOLD, 11), () -> Theme.LABEL, 1.2f);
-        if (required) l.required();
-        JPanel p = new JPanel(new BorderLayout(0, 9));
+        JLabel l = new Theme.Label(label + (required ? " *" : ""), Theme.sans(Font.PLAIN, 13), () -> Theme.LABEL);
+        l.setLabelFor(field);
+        field.getAccessibleContext().setAccessibleName(label);
+        JPanel p = new JPanel(new BorderLayout(0, 6));
         p.setOpaque(false);
         p.add(l, BorderLayout.NORTH);
         p.add(field, BorderLayout.CENTER);
@@ -319,139 +363,94 @@ public abstract class EmployeeForm extends JFrame {
 
     private JComponent buildDirectoryCard() {
         Theme.Card card = new Theme.Card(new BorderLayout(), null);
-
-        // header: eyebrow, title, subtitle | search + department filter
-        // FlowLayout keeps the icon at its real size and centers it next to the text
-        JPanel eyebrowRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        eyebrowRow.setOpaque(false);
-        Icons.Glyph usersIcon = new Icons.Glyph(Icons.USERS, 22, () -> Theme.EYEBROW);
-        Theme.Tracked dirLabel = new Theme.Tracked("EMPLOYEE RECORDS", Theme.sans(Font.BOLD, 11), () -> Theme.EYEBROW, 0.5f);
-        eyebrowRow.add(usersIcon);
-        eyebrowRow.add(Box.createHorizontalStrut(8));
-        eyebrowRow.add(dirLabel);
-        eyebrowRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        Theme.Label title = new Theme.Label("Employee directory", Theme.sans(Font.BOLD, 23), () -> Theme.TEXT);
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblSubtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel head = new JPanel(new BorderLayout(12, 0));
+        head.setOpaque(false);
+        head.setBorder(new EmptyBorder(20, 22, 16, 22));
 
         JPanel titles = new JPanel();
         titles.setOpaque(false);
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(eyebrowRow);
-        titles.add(Box.createVerticalStrut(6));
+        JLabel title = new Theme.Label("Employees", Theme.sans(Font.BOLD, 24), () -> Theme.TEXT);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblSubtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         titles.add(title);
         titles.add(Box.createVerticalStrut(4));
         titles.add(lblSubtitle);
-
-        txtSearch.setPreferredSize(new Dimension(320, 42));
-        cboDeptFilter.setPreferredSize(new Dimension(190, 42));
-        JPanel tools = new JPanel();
-        tools.setOpaque(false);
-        tools.setLayout(new BoxLayout(tools, BoxLayout.X_AXIS));
-        tools.add(txtSearch);
-        tools.add(Box.createHorizontalStrut(14));
-        tools.add(cboDeptFilter);
-        JPanel toolsWrap = new JPanel(new GridBagLayout());
-        toolsWrap.setOpaque(false);
-        toolsWrap.add(tools);
-
-        JPanel head = new JPanel(new BorderLayout());
-        head.setOpaque(false);
-        head.setBorder(new EmptyBorder(24, 26, 22, 26));
+        JPanel commands = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        commands.setOpaque(false);
+        btnEdit.setEnabled(false);
+        commands.add(btnEdit);
+        commands.add(btnHeaderNew);
         head.add(titles, BorderLayout.WEST);
-        head.add(toolsWrap, BorderLayout.EAST);
+        head.add(commands, BorderLayout.EAST);
 
-        // table
+        txtSearch.setPreferredSize(new Dimension(240, 40));
+        cboDeptFilter.setPreferredSize(new Dimension(170, 40));
+        JPanel filters = new JPanel(new BorderLayout(12, 0));
+        filters.setOpaque(false);
+        filters.setBorder(new EmptyBorder(0, 22, 16, 22));
+        JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        search.setOpaque(false);
+        search.add(txtSearch);
+        search.add(cboDeptFilter);
+        filters.add(search, BorderLayout.WEST);
+
         tableScroll = new JScrollPane(table);
-        // an empty border (not null): JTable puts its own grey border back when it is null
         tableScroll.setBorder(new EmptyBorder(0, 0, 0, 0));
         Controls.styleScroll(tableScroll);
-
-        // footer strip
-        Theme.Label hint = new Theme.Label("Double-click not required: select a row to edit",
-                Theme.sans(Font.PLAIN, 13), () -> Theme.TEXT_SUBTLE);
         JPanel foot = new Theme.Surface(new BorderLayout(), () -> Theme.TABLE_FOOT);
-        foot.setBorder(new EmptyBorder(16, 32, 16, 32));
+        foot.setBorder(new EmptyBorder(12, 22, 12, 22));
         foot.add(lblShowing, BorderLayout.WEST);
-        foot.add(hint, BorderLayout.EAST);
-
-        card.add(Theme.stack(head, new Theme.Divider()), BorderLayout.NORTH);
+        foot.add(new Theme.Label("Double-click a row to edit", Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_MUTED), BorderLayout.EAST);
+        card.add(Theme.stack(head, filters, new Theme.Divider()), BorderLayout.NORTH);
         card.add(tableScroll, BorderLayout.CENTER);
-        card.add(foot, BorderLayout.SOUTH);
+        card.add(Theme.stack(new Theme.Divider(), foot), BorderLayout.SOUTH);
         return card;
     }
 
     private JComponent buildFooter() {
-        Theme.Label left = new Theme.Label("People Operations System    |    " + variation,
-                Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_SUBTLE);
-        Theme.Label ready = new Theme.Label("Records ready", Theme.sans(Font.PLAIN, 12), () -> Theme.TEXT_SUBTLE);
-        Dot dot = new Dot();
-
-        JPanel right = new JPanel();
-        right.setOpaque(false);
-        right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));
-        right.add(ready);
-        right.add(Box.createHorizontalStrut(8));
-        right.add(dot);
-
+        JPanel bar = new Theme.Surface(new BorderLayout(12, 0), () -> Theme.CARD);
+        bar.setBorder(new EmptyBorder(7, 22, 7, 22));
+        bar.add(new Theme.Label("Employee masterfile", Theme.sans(Font.PLAIN, 11), () -> Theme.TEXT_MUTED), BorderLayout.WEST);
+        bar.add(lblMessage, BorderLayout.EAST);
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        footer.setBorder(new EmptyBorder(0, 40, 28, 40));
-        footer.add(left, BorderLayout.WEST);
-        footer.add(right, BorderLayout.EAST);
+        footer.add(new Theme.Divider(), BorderLayout.NORTH);
+        footer.add(bar, BorderLayout.CENTER);
         return footer;
     }
 
-    // =====================================================================
-    //  2. EVENTS
-    // =====================================================================
-
     private void wireEvents() {
-        btnNew.addActionListener(e -> { if (confirmDiscard()) { clearForm(); showEditor(); } });
-        btnHeaderNew.addActionListener(e -> { if (confirmDiscard()) { clearForm(); showEditor(); } });
-        btnBack.addActionListener(e -> { if (confirmDiscard()) showDirectory(); });
-        btnCounter.addActionListener(e -> CounterTesterPanel.open(this));
+        navEmployees.addActionListener(e -> leaveEditor());
+        navNew.addActionListener(e -> beginNew());
+        navCounter.addActionListener(e -> CounterTesterPanel.open(this));
+        btnHeaderNew.addActionListener(e -> beginNew());
+        btnBack.addActionListener(e -> leaveEditor());
+        btnEdit.addActionListener(e -> editSelected());
         btnSave.addActionListener(e -> onSave());
         btnDelete.addActionListener(e -> onDelete());
         btnTheme.addActionListener(e -> {
             Theme.setDark(!Theme.isDark());
             btnTheme.updateDescription();
-            if (editorTabs != null) {
-                editorTabs.setBackground(Theme.CARD);
-                editorTabs.setForeground(Theme.TEXT);
-            }
-            SwingUtilities.updateComponentTreeUI(this);
-            getContentPane().revalidate();
+            // Do not reinstall Swing delegates: it would replace the custom combo and scroll UIs.
             getContentPane().repaint();
         });
-
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting() || restoringSelection) return;
-            Employee sel = table.getSelectedEmployee();
-            if (sel != null && sel != editing) {
-                if (!confirmDiscard()) {
-                    restoringSelection = true;
-                    try {
-                        table.clearSelection();
-                        if (editing != null) {
-                            for (int i = 0; i < table.getRowCount(); i++) {
-                                int modelRow = table.convertRowIndexToModel(i);
-                                if (table.getEmployees().get(modelRow).getEmpId().equals(editing.getEmpId())) {
-                                    table.setRowSelectionInterval(i, i);
-                                    break;
-                                }
-                            }
-                        }
-                    } finally { restoringSelection = false; }
-                    return;
-                }
-                editing = sel;
-                fillForm(sel);
-                baseline = snapshot();
-                showEditor();
+            if (!e.getValueIsAdjusting()) btnEdit.setEnabled(table.getSelectedEmployee() != null);
+        });
+        table.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e)
+                        && table.rowAtPoint(e.getPoint()) >= 0) editSelected();
             }
-            refreshMode();
+        });
+        table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ENTER"), "editRecord");
+        table.getActionMap().put("editRecord", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { editSelected(); }
+        });
+        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "cancelEditor");
+        getRootPane().getActionMap().put("cancelEditor", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { leaveEditor(); }
         });
 
         txtSearch.getDocument().addDocumentListener(new DocumentListener() {
@@ -513,7 +512,6 @@ public abstract class EmployeeForm extends JFrame {
         for (Employee e : table.getEmployees()) {
             if ("active".equalsIgnoreCase(EmployeeTable.nz(e.getStatus()).trim())) active++;
         }
-        lblTotal.setText(total + (total == 1 ? " employee" : " employees"));
         lblSubtitle.setText(active + " active of " + total + " total " + (total == 1 ? "employee" : "employees"));
     }
 
@@ -529,13 +527,12 @@ public abstract class EmployeeForm extends JFrame {
             showError(ex);
         }
         txtId.setText(next);
-        lblNext.setText(next);
         for (Controls.TextField f : new Controls.TextField[]{txtLast, txtFirst, txtMI, txtBirth, txtContact,
                 txtEmail, txtAddress, txtDept, txtPosition, txtHired, txtSalary, txtCivilStatus, txtEmergencyContactName, txtEmergencyContactRelationship, txtEmergencyContactNo, txtEmploymentType, txtSssNo, txtTinNo, txtPhilhealthNo, txtPagibigNo}) f.setText("");
         cboGender.setSelectedIndex(0);
         cboStatus.setSelectedIndex(0);
         refreshMode();
-        if (resetPill) pill.set("Ready to add a new employee", () -> Theme.OK);
+        if (resetPill) lblMessage.setText("Ready");
         baseline = snapshot();
         txtLast.requestFocusInWindow();
     }
@@ -543,11 +540,12 @@ public abstract class EmployeeForm extends JFrame {
     /** Switches the screen between "create" and "edit" wording. */
     private void refreshMode() {
         boolean isEditing = editing != null;
-        lblFormTitle.setText(isEditing ? "Edit employee" : "Create a new employee");
-        btnSave.setText(isEditing ? "Save changes" : "Add employee");
+        lblFormTitle.setText(isEditing ? "Edit employee" : "New employee");
+        lblRecordCode.setText("Employee code: " + txtId.getText());
+        btnSave.setText(isEditing ? "Save changes" : "Save employee");
         btnSave.setIconPainter(isEditing ? Icons.CHECK : Icons.PLUS);
         btnDelete.setEnabled(isEditing && !"Inactive".equalsIgnoreCase(editing.getStatus()));
-        if (isEditing) pill.set("Editing " + editing.getEmpId(), () -> Theme.WARN);
+        if (isEditing) lblMessage.setText("Editing " + editing.getEmpId());
     }
 
     private void fillForm(Employee e) {
@@ -604,7 +602,7 @@ public abstract class EmployeeForm extends JFrame {
             loadTable();
             clearForm(false);   // generates the NEXT smart code
             showDirectory();
-            pill.set((wasEditing ? "Saved changes to " : "Added ") + savedId, () -> Theme.OK);
+            lblMessage.setText((wasEditing ? "Updated " : "Added ") + savedId);
         } catch (SQLException ex) {
             showError(ex);
         }
@@ -622,7 +620,7 @@ public abstract class EmployeeForm extends JFrame {
             loadTable();
             clearForm(false);
             showDirectory();
-            pill.set("Deactivated " + sel.getEmpId(), () -> Theme.DANGER);
+            lblMessage.setText("Deactivated " + sel.getEmpId());
         } catch (SQLException ex) {
             showError(ex);
         }
@@ -678,12 +676,10 @@ public abstract class EmployeeForm extends JFrame {
 
     private Employee problem(String message, JComponent focus) {
         Dialogs.notice(this, "Please check the form", message);
-        if (editorTabs != null) {
-            for (int i = 0; i < editorTabs.getTabCount(); i++) {
-                if (SwingUtilities.isDescendingFrom(focus, editorTabs.getComponentAt(i))) {
-                    editorTabs.setSelectedIndex(i);
-                    break;
-                }
+        for (int i = 0; i < sectionPages.size(); i++) {
+            if (SwingUtilities.isDescendingFrom(focus, sectionPages.get(i))) {
+                selectSection(i);
+                break;
             }
         }
         showEditorKeepingTab();
@@ -700,106 +696,62 @@ public abstract class EmployeeForm extends JFrame {
         Dialogs.notice(this, "Database error", String.valueOf(ex.getMessage()));
     }
 
-    // =====================================================================
-    //  4. SMALL CUSTOM PIECES (only used on this screen)
-    // =====================================================================
+    /** Flat section and workspace navigation; colors are resolved at paint time. */
+    private static final class NavigationButton extends JButton {
+        private final Icons.Painter icon;
+        private boolean current, compact;
 
-    /** The page itself: fills the window, and scrolls only when the window is too small. */
-    private static class Page extends Theme.Surface implements Scrollable {
-        Page() { super(new BorderLayout(), () -> Theme.PAGE); }
-        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
-        @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 28; }
-        @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) {
-            return o == SwingConstants.VERTICAL ? r.height - 40 : r.width - 40;
+        NavigationButton(String text, Icons.Painter icon) {
+            super(text);
+            this.icon = icon;
+            setFont(Theme.sans(Font.PLAIN, 13));
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setRolloverEnabled(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
-        @Override public boolean getScrollableTracksViewportWidth() {
-            return getParent() instanceof JViewport && getParent().getWidth() >= 1100;
-        }
-        @Override public boolean getScrollableTracksViewportHeight() {
-            return getParent() instanceof JViewport && getParent().getHeight() >= getPreferredSize().height;
-        }
-    }
 
-    /** "Employee" in bold + "Masterfile" in a lighter weight. */
-    private static class Title extends JComponent {
-        private final Font bold = Theme.sans(Font.BOLD, 32);
-        private final Font light = Theme.sans(Font.PLAIN, 32);
+        void setCompact(boolean compact) { this.compact = compact; revalidate(); }
+        void setCurrent(boolean value) { current = value; repaint(); }
+
         @Override public Dimension getPreferredSize() {
-            FontMetrics b = getFontMetrics(bold), l = getFontMetrics(light);
-            return new Dimension(b.stringWidth("Employee ") + l.stringWidth("Masterfile") + 2, b.getHeight());
+            int w = getFontMetrics(getFont()).stringWidth(getText()) + (icon == null ? 28 : 52);
+            return new Dimension(compact ? w : Math.max(164, w), compact ? 36 : 40);
         }
-        @Override protected void paintComponent(Graphics g) {
-            Graphics2D g2 = Theme.smooth(g);
-            g2.setFont(bold);
-            FontMetrics fm = g2.getFontMetrics();
-            int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-            g2.setColor(Theme.HEADER_TEXT);
-            g2.drawString("Employee ", 0, y);
-            g2.setFont(light);
-            g2.setColor(Theme.alpha(Theme.HEADER_TEXT, 0.78f));
-            g2.drawString("Masterfile", fm.stringWidth("Employee "), y);
-            g2.dispose();
+        @Override public Dimension getMaximumSize() {
+            return new Dimension(compact ? getPreferredSize().width : Integer.MAX_VALUE, getPreferredSize().height);
         }
-    }
 
-    /** The rounded teal square with the logo icon. */
-    private static class LogoTile extends JComponent {
-        @Override public Dimension getPreferredSize() { return new Dimension(60, 60); }
         @Override protected void paintComponent(Graphics g) {
-            Graphics2D g2 = Theme.smooth(g);
-            g2.setPaint(new GradientPaint(0, 0, new Color(0x72D6C0), getWidth(), getHeight(), new Color(0x4BAE9A)));
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 32, 32));
-            Icons.LOGO.paint(g2, getWidth() / 2f, getHeight() / 2f, 32, Color.WHITE);
-            g2.dispose();
-        }
-    }
-
-    private static class VLine extends JComponent {
-        @Override public Dimension getPreferredSize() { return new Dimension(1, 46); }
-        @Override public Dimension getMaximumSize() { return getPreferredSize(); }
-        @Override protected void paintComponent(Graphics g) {
-            g.setColor(Theme.HEADER_LINE);
-            g.fillRect(0, 0, 1, getHeight());
-        }
-    }
-
-    private static class Dot extends JComponent {
-        @Override public Dimension getPreferredSize() { return new Dimension(9, 9); }
-        @Override public Dimension getMaximumSize() { return getPreferredSize(); }
-        @Override protected void paintComponent(Graphics g) {
-            Graphics2D g2 = Theme.smooth(g);
-            g2.setColor(Theme.OK);
-            g2.fillOval(0, 0, 8, 8);
-            g2.dispose();
-        }
-    }
-
-    /** The rounded status message ("Ready to add a new employee"). */
-    private static class StatusPill extends JComponent {
-        private String text = "";
-        private Supplier<Color> dot = () -> Theme.OK;
-        private final Font font = Theme.sans(Font.PLAIN, 13);
-
-        void set(String text, Supplier<Color> dot) {
-            this.text = text;
-            this.dot = dot;
-            revalidate();
-            repaint();
-        }
-        @Override public Dimension getPreferredSize() {
-            return new Dimension(22 + 9 + 10 + getFontMetrics(font).stringWidth(text) + 24, 40);
-        }
-        @Override protected void paintComponent(Graphics g) {
-            Graphics2D g2 = Theme.smooth(g);
-            g2.setColor(Theme.WELL);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
-            g2.setColor(dot.get());
-            g2.fillOval(22, (getHeight() - 9) / 2, 9, 9);
-            g2.setFont(font);
-            FontMetrics fm = g2.getFontMetrics();
-            g2.setColor(Theme.TEXT_MUTED);
-            g2.drawString(text, 22 + 9 + 10, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
-            g2.dispose();
+            Graphics2D p = Theme.smooth(g);
+            try {
+                int w = getWidth(), h = getHeight();
+                if (current || getModel().isRollover()) {
+                    p.setColor(current ? Theme.SELECT_ROW : Theme.HOVER_ROW);
+                    p.fillRoundRect(1, 1, w - 2, h - 2, 8, 8);
+                }
+                if (current) {
+                    p.setColor(Theme.TEAL_TEXT);
+                    if (compact) p.fillRect(8, h - 2, w - 16, 2);
+                    else p.fillRoundRect(1, 8, 3, h - 16, 3, 3);
+                }
+                Color color = current ? Theme.TEAL_TEXT : Theme.TEXT_MUTED;
+                int x = 13;
+                if (icon != null) {
+                    icon.paint(p, 22, h / 2f, 17, color);
+                    x = 40;
+                }
+                p.setFont(Theme.sans(current ? Font.BOLD : Font.PLAIN, 13));
+                p.setColor(color);
+                FontMetrics fm = p.getFontMetrics();
+                p.drawString(Theme.fit(fm, getText(), Math.max(0,w-x-8)), x, (h - fm.getHeight())/2 + fm.getAscent());
+                if (hasFocus()) {
+                    p.setColor(Theme.TEAL_TEXT);
+                    p.drawRoundRect(1, 1, w - 3, h - 3, 8, 8);
+                }
+            } finally { p.dispose(); }
         }
     }
 }
