@@ -43,6 +43,16 @@ public abstract class EmployeeForm extends JFrame {
     private final Controls.TextField txtSalary = new Controls.TextField("0.00");
     private final Controls.Combo cboStatus = new Controls.Combo("Active", "On leave", "Inactive");
 
+    private final Controls.TextField txtCivilStatus = new Controls.TextField("");
+    private final Controls.TextField txtEmergencyContactName = new Controls.TextField("");
+    private final Controls.TextField txtEmergencyContactRelationship = new Controls.TextField("");
+    private final Controls.TextField txtEmergencyContactNo = new Controls.TextField("");
+    private final Controls.TextField txtEmploymentType = new Controls.TextField("");
+    private final Controls.TextField txtSssNo = new Controls.TextField("");
+    private final Controls.TextField txtTinNo = new Controls.TextField("");
+    private final Controls.TextField txtPhilhealthNo = new Controls.TextField("");
+    private final Controls.TextField txtPagibigNo = new Controls.TextField("");
+
     // ---- directory tools ----
     private final Controls.TextField txtSearch = new Controls.TextField("Search employees...").asSearch();
     private final Controls.Combo cboDeptFilter = new Controls.Combo(true, ALL_DEPARTMENTS);
@@ -209,7 +219,7 @@ public abstract class EmployeeForm extends JFrame {
         top.add(pillWrap, BorderLayout.EAST);
 
         // the fields: 3 rows x 5 columns
-        JPanel grid = new JPanel(new GridLayout(3, 5, 20, 20));
+        JPanel grid = new JPanel(new GridLayout(5, 5, 20, 20));
         grid.setOpaque(false);
         grid.setBorder(new EmptyBorder(28, 32, 30, 32));
         grid.add(cell("EMPLOYEE CODE", false, txtId));
@@ -228,6 +238,15 @@ public abstract class EmployeeForm extends JFrame {
         grid.add(cell("DATE HIRED", false, txtHired));
         grid.add(cell("MONTHLY SALARY (PHP)", false, txtSalary));
         grid.add(cell("EMPLOYMENT STATUS", false, cboStatus));
+        grid.add(cell("CIVIL STATUS", false, txtCivilStatus));
+        grid.add(cell("EMERGENCY CONTACT NAME", false, txtEmergencyContactName));
+        grid.add(cell("EMERGENCY RELATIONSHIP", false, txtEmergencyContactRelationship));
+        grid.add(cell("EMERGENCY CONTACT NO.", false, txtEmergencyContactNo));
+        grid.add(cell("EMPLOYMENT TYPE", false, txtEmploymentType));
+        grid.add(cell("SSS NUMBER", false, txtSssNo));
+        grid.add(cell("TIN", false, txtTinNo));
+        grid.add(cell("PHILHEALTH NUMBER", false, txtPhilhealthNo));
+        grid.add(cell("PAG-IBIG NUMBER", false, txtPagibigNo));
         JPanel empty = new JPanel();
         empty.setOpaque(false);
         grid.add(empty);
@@ -442,7 +461,7 @@ public abstract class EmployeeForm extends JFrame {
         txtId.setText(next);
         lblNext.setText(next);
         for (Controls.TextField f : new Controls.TextField[]{txtLast, txtFirst, txtMI, txtBirth, txtContact,
-                txtEmail, txtAddress, txtDept, txtPosition, txtHired, txtSalary}) f.setText("");
+                txtEmail, txtAddress, txtDept, txtPosition, txtHired, txtSalary, txtCivilStatus, txtEmergencyContactName, txtEmergencyContactRelationship, txtEmergencyContactNo, txtEmploymentType, txtSssNo, txtTinNo, txtPhilhealthNo, txtPagibigNo}) f.setText("");
         cboGender.setSelectedIndex(0);
         cboStatus.setSelectedIndex(0);
         refreshMode();
@@ -475,6 +494,15 @@ public abstract class EmployeeForm extends JFrame {
         txtHired.setText(EmployeeTable.nz(e.getDateHired()));
         txtSalary.setText(BigDecimal.valueOf(e.getSalary()).stripTrailingZeros().toPlainString());
         cboStatus.setSelectedItem(EmployeeTable.statusLabel(e.getStatus()));
+        txtCivilStatus.setText(EmployeeTable.nz(e.getCivilStatus()));
+        txtEmergencyContactName.setText(EmployeeTable.nz(e.getEmergencyContactName()));
+        txtEmergencyContactRelationship.setText(EmployeeTable.nz(e.getEmergencyContactRelationship()));
+        txtEmergencyContactNo.setText(EmployeeTable.nz(e.getEmergencyContactNo()));
+        txtEmploymentType.setText(EmployeeTable.nz(e.getEmploymentType()));
+        txtSssNo.setText(EmployeeTable.nz(e.getSssNo()));
+        txtTinNo.setText(EmployeeTable.nz(e.getTinNo()));
+        txtPhilhealthNo.setText(EmployeeTable.nz(e.getPhilhealthNo()));
+        txtPagibigNo.setText(EmployeeTable.nz(e.getPagibigNo()));
     }
 
     private void onSave() {
@@ -539,7 +567,8 @@ public abstract class EmployeeForm extends JFrame {
                 blankToNull(txtBirth.getText()), blankToNull(txtAddress.getText()),
                 blankToNull(txtContact.getText()), email,
                 blankToNull(txtDept.getText()), blankToNull(txtPosition.getText()),
-                blankToNull(txtHired.getText()), salary, (String) cboStatus.getSelectedItem());
+                blankToNull(txtHired.getText()), salary, (String) cboStatus.getSelectedItem(),
+                blankToNull(txtCivilStatus.getText()), blankToNull(txtEmergencyContactName.getText()), blankToNull(txtEmergencyContactRelationship.getText()), blankToNull(txtEmergencyContactNo.getText()), blankToNull(txtEmploymentType.getText()), blankToNull(txtSssNo.getText()), blankToNull(txtTinNo.getText()), blankToNull(txtPhilhealthNo.getText()), blankToNull(txtPagibigNo.getText()));
     }
 
     private Employee problem(String message, JComponent focus) {
