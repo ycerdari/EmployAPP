@@ -424,7 +424,15 @@ public abstract class EmployeeForm extends JFrame {
             if (!EmployeeTable.nz(e.getDepartment()).trim().isEmpty()) depts.add(e.getDepartment().trim());
         }
         for (String d : depts) cboDeptFilter.addItem(d);
-        if (keep != null) cboDeptFilter.setSelectedItem(keep);
+        cboDeptFilter.setSelectedIndex(0);
+        if (keep != null) {
+            for (int i = 0; i < cboDeptFilter.getItemCount(); i++) {
+                if (cboDeptFilter.getItemAt(i).equalsIgnoreCase(keep.toString())) {
+                    cboDeptFilter.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
         adjusting = false;
     }
 
