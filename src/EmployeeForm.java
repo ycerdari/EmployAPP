@@ -538,29 +538,42 @@ public abstract class EmployeeForm extends JFrame {
 
     /** Reads and checks the form. Returns null (after telling the user) if something is wrong. */
     private Employee readForm() {
+        if (txtId.getText().trim().isEmpty()) return problem("Employee code is unavailable.", txtId);
         if (txtLast.getText().trim().isEmpty()) return problem("Last name is required.", txtLast);
         if (txtFirst.getText().trim().isEmpty()) return problem("First name is required.", txtFirst);
         String email = txtEmail.getText().trim();
-        if (email.isEmpty()) return problem("Email address is required.", txtEmail);
-        if (!EMAIL.matcher(email).matches()) return problem("That email address does not look right.", txtEmail);
-        if (txtMI.getText().trim().length() > 1) return problem("Middle initial must be a single letter.", txtMI);
-
-        double salary = 0;
-        String s = txtSalary.getText().trim().replace(",", "");
-        if (!s.isEmpty()) {
-            try { salary = Double.parseDouble(s); }
-            catch (NumberFormatException ex) { return problem("Salary must be a number.", txtSalary); }
-        }
-        try {
-            if (!txtBirth.getText().trim().isEmpty()) LocalDate.parse(txtBirth.getText().trim());
-        } catch (DateTimeParseException ex) {
-            return problem("Birth date must look like 2000-05-14 (yyyy-mm-dd).", txtBirth);
-        }
-        try {
-            if (!txtHired.getText().trim().isEmpty()) LocalDate.parse(txtHired.getText().trim());
-        } catch (DateTimeParseException ex) {
-            return problem("Date hired must look like 2026-01-15 (yyyy-mm-dd).", txtHired);
-        }
+        if (!EmployeeValidator.email(email)) return problem("Enter a valid email address.", txtEmail);
+        if (!txtMI.getText().trim().matches("\\p{L}?")) return problem("Middle initial must be a single letter.", txtMI);
+        if (!EmployeeValidator.mobile(txtContact.getText().trim())) return problem("Enter a valid Philippine mobile number.", txtContact);
+        if (!EmployeeValidator.mobile(txtEmergencyContactNo.getText().trim())) return problem("Enter a valid emergency mobile number.", txtEmergencyContactNo);
+        boolean emergency = !EmployeeValidator.blank(txtEmergencyContactName.getText()) ||
+                !EmployeeValidator.blank(txtEmergencyContactRelationship.getText()) ||
+                !EmployeeValidator.blank(txtEmergencyContactNo.getText());
+        if (emergency && (EmployeeValidator.blank(txtEmergencyContactName.getText()) ||
+                EmployeeValidator.blank(txtEmergencyContactRelationship.getText()) ||
+                EmployeeValidator.blank(txtEmergencyContactNo.getText())))
+            return problem("Complete all three emergency contact fields.", txtEmergencyContactName);
+        if (!EmployeeValidator.governmentId(txtSssNo.getText().trim(), 10)) return problem("SSS must contain 10 digits.", txtSssNo);
+        if (!EmployeeValidator.governmentId(txtTinNo.getText().trim(), 9, 12, 14)) return problem("TIN must contain 9 digits, optionally with a 3- or 5-digit branch code.", txtTinNo);
+        if (!EmployeeValidator.governmentId(txtPhilhealthNo.getText().trim(), 12)) return problem("PhilHealth must contain 12 digits.", txtPhilhealthNo);
+        if (!EmployeeValidator.governmentId(txtPagibigNo.getText().trim(), 12)) return problem("Pag-IBIG must contain 12 digits.", txtPagibigNo);
+        Controls.TextField[] limited = {txtLast, txtFirst, txtAddress, txtDept, txtPosition, txtCivilStatus,
+                txtEmergencyContactName, txtEmergencyContactRelationship, txtEmploymentType, txtContact,
+                txtEmergencyContactNo, txtSssNo, txtTinNo, txtPhilhealthNo, txtPagibigNo};
+        int[] limits = {50,50,150,50,50,20,100,50,30,20,20,20,20,20,20};
+        for (int i = 0; i < limited.length; i++)
+            if (limited[i].getText().trim().length() > limits[i])
+                return problem("Field exceeds " + limits[i] + " characters.", limited[i]);
+        double salary;
+        try { salary = EmployeeValidator.salary(txtSalary.getText().trim()).doubleValue(); }
+        catch (IllegalArgumentException ex) { return problem(ex.getMessage(), txtSalary); }
+        LocalDate birth, hired;
+        try { birth = EmployeeValidator.date(txtBirth.getText().trim()); }
+        catch (RuntimeException ex) { return problem("Enter a valid birth date (yyyy-mm-dd), not in the future.", txtBirth); }
+        try { hired = EmployeeValidator.date(txtHired.getText().trim()); }
+        catch (RuntimeException ex) { return problem("Enter a valid hire date (yyyy-mm-dd), not in the future.", txtHired); }
+        if (birth != null && hired != null && !hired.isAfter(birth))
+            return problem("Hire date must be after birth date.", txtHired);
 
         return new Employee(txtId.getText(), txtLast.getText().trim(), txtFirst.getText().trim(),
                 blankToNull(txtMI.getText()), (String) cboGender.getSelectedItem(),
