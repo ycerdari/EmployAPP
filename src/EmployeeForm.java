@@ -13,21 +13,10 @@ import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
-/**
- * The whole Employee Masterfile screen.
- *
- * It is abstract on purpose: the screen does everything EXCEPT decide how the next
- * code is made. That single decision is left to EmployeeFormV1 (plain code) and
- * EmployeeFormV2 (regex), which extend this class and implement generateNextId().
- */
+/** Shared employee masterfile screen with an injected ID generator. */
 public abstract class EmployeeForm extends JFrame {
 
-    /**
-     * The ONLY thing the two variations do differently.
-     * (It is called while this constructor is still running, so overriding methods
-     * must not rely on their own fields; V1 and V2 only call a static method.)
-     */
-    protected abstract String generateNextId(String lastId);
+    private final IdGenerator idGenerator;
 
     private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$");
     private static final String ALL_DEPARTMENTS = "All departments";
@@ -78,7 +67,8 @@ public abstract class EmployeeForm extends JFrame {
     /** The employee being edited, or null when the form is in "create" mode. */
     private Employee editing = null;
 
-    protected EmployeeForm(String variation) {
+    protected EmployeeForm(String variation, IdGenerator idGenerator) {
+        this.idGenerator = java.util.Objects.requireNonNull(idGenerator);
         this.variation = variation;
         setTitle("Employee Masterfile (201) - " + variation);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -445,7 +435,7 @@ public abstract class EmployeeForm extends JFrame {
         table.clearSelection();
         String next = "";
         try {
-            next = generateNextId(dao.getLastId());
+            next = idGenerator.nextId(dao.getLastId());
         } catch (SQLException ex) {
             showError(ex);
         }
