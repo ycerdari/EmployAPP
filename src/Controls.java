@@ -24,7 +24,7 @@ public final class Controls {
         public TextField(String placeholder) {
             this.placeholder = placeholder;
             setOpaque(false);
-            setFont(Theme.sans(Font.PLAIN, 14));
+            setFont(Theme.sans(Font.PLAIN, 13));
             setBorder(new EmptyBorder(0, 14, 0, 14));
             addFocusListener(new FocusAdapter() {
                 @Override public void focusGained(FocusEvent e) { repaint(); }
@@ -41,7 +41,7 @@ public final class Controls {
         }
 
         @Override public Dimension getPreferredSize() {
-            return new Dimension(super.getPreferredSize().width, 42);
+            return new Dimension(super.getPreferredSize().width, 38);
         }
         @Override public Color getForeground() { return Theme.TEXT; }
         @Override public Color getCaretColor() { return Theme.TEAL_TEXT; }
@@ -51,8 +51,8 @@ public final class Controls {
 
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = Theme.smooth(g);
-            g2.setColor(well ? Theme.WELL : Theme.INPUT_BG);
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 12, 12));
+            g2.setColor(well || !isEditable() ? Theme.WELL : Theme.INPUT_BG);
+            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 8, 8));
             g2.dispose();
 
             super.paintComponent(g);
@@ -76,7 +76,7 @@ public final class Controls {
             boolean focus = hasFocus();
             g2.setStroke(new BasicStroke(focus ? 1.6f : 1f));
             g2.setColor(focus ? Theme.TEAL_TEXT : Theme.INPUT_BORDER);
-            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 12, 12));
+            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 8, 8));
             g2.dispose();
         }
     }
@@ -92,7 +92,7 @@ public final class Controls {
             this.well = well;
             setUI(new ComboUI());
             setOpaque(false);
-            setFont(Theme.sans(Font.PLAIN, 14));
+            setFont(Theme.sans(Font.PLAIN, 13));
             setBorder(new EmptyBorder(0, 0, 0, 0));
             setRenderer(new ItemRenderer());
             setMaximumRowCount(8);
@@ -101,14 +101,14 @@ public final class Controls {
         public Combo(String... items) { this(false, items); }
 
         @Override public Dimension getPreferredSize() {
-            return new Dimension(super.getPreferredSize().width, 42);
+            return new Dimension(super.getPreferredSize().width, 38);
         }
         @Override public Color getForeground() { return Theme.TEXT; }
 
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = Theme.smooth(g);
             g2.setColor(well ? Theme.WELL : Theme.INPUT_BG);
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 12, 12));
+            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 8, 8));
             g2.dispose();
             super.paintComponent(g);
         }
@@ -117,7 +117,7 @@ public final class Controls {
             boolean active = hasFocus() || isPopupVisible();
             g2.setStroke(new BasicStroke(active ? 1.6f : 1f));
             g2.setColor(active ? Theme.TEAL_TEXT : Theme.INPUT_BORDER);
-            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 12, 12));
+            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 8, 8));
             g2.dispose();
         }
     }
@@ -126,7 +126,7 @@ public final class Controls {
         @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                 boolean selected, boolean focus) {
             super.getListCellRendererComponent(list, value, index, selected, false);
-            setFont(Theme.sans(Font.PLAIN, 14));
+            setFont(Theme.sans(Font.PLAIN, 13));
             setBorder(new EmptyBorder(10, 14, 10, 14));
             if (index == -1) {            // the closed box
                 setOpaque(false);
@@ -195,8 +195,12 @@ public final class Controls {
             setBorderPainted(false);
             setFocusPainted(false);
             setOpaque(false);
-            setFont(Theme.sans(Font.BOLD, 14));
+            setFont(Theme.sans(Font.BOLD, 13));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            addFocusListener(new FocusAdapter() {
+                @Override public void focusGained(FocusEvent e) { repaint(); }
+                @Override public void focusLost(FocusEvent e) { repaint(); }
+            });
             addMouseListener(new MouseAdapter() {
                 @Override public void mouseEntered(MouseEvent e) { hover = true; repaint(); }
                 @Override public void mouseExited(MouseEvent e) { hover = false; pressed = false; repaint(); }
@@ -219,7 +223,7 @@ public final class Controls {
             FontMetrics fm = getFontMetrics(getFont());
             int textW = fm.stringWidth(getText());
             if (kind == Kind.TOGGLE) return new Dimension(7 + 32 + 10 + textW + 20, 42);
-            return new Dimension(32 + textW + (icon != null ? 24 : 0), 42);
+            return new Dimension(28 + textW + (icon != null ? 24 : 0), 38);
         }
 
         @Override protected void paintComponent(Graphics g) {
@@ -256,12 +260,12 @@ public final class Controls {
 
             if (fill != null) {
                 g2.setColor(fill);
-                g2.fill(new RoundRectangle2D.Float(0, 0, w - 1, h - 1, 12, 12));
+                g2.fill(new RoundRectangle2D.Float(0, 0, w - 1, h - 1, 8, 8));
             }
             if (border != null) {
                 g2.setStroke(new BasicStroke(1f));
                 g2.setColor(border);
-                g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, w - 2, h - 2, 12, 12));
+                g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, w - 2, h - 2, 8, 8));
             }
 
             g2.setFont(getFont());
@@ -282,6 +286,11 @@ public final class Controls {
                 if (icon != null) icon.paint(g2, startX + 9, h / 2f, 18, iconColor);
                 g2.setColor(text);
                 g2.drawString(getText(), startX + iconBox, ty);
+            }
+            if (hasFocus() && isEnabled()) {
+                g2.setStroke(new BasicStroke(1.2f));
+                g2.setColor(kind == Kind.PRIMARY ? Color.WHITE : Theme.TEAL_TEXT);
+                g2.drawRoundRect(3, 3, w-7, h-7, 6, 6);
             }
             g2.dispose();
         }
