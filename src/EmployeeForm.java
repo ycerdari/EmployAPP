@@ -56,9 +56,16 @@ public abstract class EmployeeForm extends JFrame {
     private final java.util.List<NavigationButton> sectionButtons = new ArrayList<>();
     private final NavigationButton navEmployees = new NavigationButton("Employees", Icons.USERS);
     private final NavigationButton navNew = new NavigationButton("New employee", Icons.PLUS);
-    private final NavigationButton navCounter = new NavigationButton("Counter tester", Icons.CHECK);
+    private final NavigationButton navCounter = new NavigationButton("Counter tester", (g, x, y, size, color) -> {
+        g.setColor(color);
+        g.setStroke(new BasicStroke(1.5f));
+        int cx = Math.round(x), cy = Math.round(y);
+        g.drawLine(cx-6, cy-3, cx+6, cy-3);
+        g.drawLine(cx-6, cy+3, cx+6, cy+3);
+        g.drawLine(cx-2, cy-7, cx-4, cy+7);
+        g.drawLine(cx+4, cy-7, cx+2, cy+7);
+    });
     private boolean editorOpen;
-    private int selectedSection;
 
     // ---- buttons ----
     private final Controls.Button btnHeaderNew = new Controls.Button("New employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
@@ -97,6 +104,8 @@ public abstract class EmployeeForm extends JFrame {
         setContentPane(new Theme.Surface(new BorderLayout(), () -> Theme.PAGE));
 
         txtId.setEditable(false);
+        txtId.setFont(Theme.mono(Font.PLAIN, 13));
+        txtId.setToolTipText("Generated automatically when the record is saved");
 
         add(buildHeader(), BorderLayout.NORTH);
         add(buildBody(), BorderLayout.CENTER);
@@ -315,7 +324,6 @@ public abstract class EmployeeForm extends JFrame {
 
     private void selectSection(int index) {
         if (index < 0 || index >= sectionPages.size()) return;
-        selectedSection = index;
         ((CardLayout) editorSections.getLayout()).show(editorSections, Integer.toString(index));
         for (int i = 0; i < sectionButtons.size(); i++) sectionButtons.get(i).setCurrent(i == index);
     }
@@ -544,6 +552,7 @@ public abstract class EmployeeForm extends JFrame {
         lblRecordCode.setText("Employee code: " + txtId.getText());
         btnSave.setText(isEditing ? "Save changes" : "Save employee");
         btnSave.setIconPainter(isEditing ? Icons.CHECK : Icons.PLUS);
+        btnDelete.setVisible(isEditing);
         btnDelete.setEnabled(isEditing && !"Inactive".equalsIgnoreCase(editing.getStatus()));
         if (isEditing) lblMessage.setText("Editing " + editing.getEmpId());
     }
