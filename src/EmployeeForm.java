@@ -58,15 +58,20 @@ public abstract class EmployeeForm extends JFrame {
     private final Controls.Combo cboDeptFilter = new Controls.Combo(true, ALL_DEPARTMENTS);
     private final EmployeeTable table = new EmployeeTable();
     private JScrollPane tableScroll;
+    private final JPanel workspace = new JPanel(new CardLayout());
+    private JTabbedPane editorTabs;
 
     // ---- buttons ----
+    private final Controls.Button btnHeaderNew = new Controls.Button("New employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
+    private final Controls.Button btnBack = new Controls.Button("Back to directory", Controls.Button.Kind.OUTLINE, null);
+    private final Controls.Button btnCounter = new Controls.Button("Counter tester", Controls.Button.Kind.OUTLINE, null);
     private final Controls.Button btnTheme = new Controls.Button("Light mode", Controls.Button.Kind.TOGGLE, Icons.SUN);
     private final Controls.Button btnDelete = new Controls.Button("Deactivate record", Controls.Button.Kind.DANGER_GHOST, Icons.TRASH);
     private final Controls.Button btnNew = new Controls.Button("New", Controls.Button.Kind.OUTLINE, Icons.PLUS);
     private final Controls.Button btnSave = new Controls.Button("Add employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
 
     // ---- live texts ----
-    private final Theme.Label lblTotal = new Theme.Label("0 employees", Theme.sans(Font.BOLD, 18), () -> Theme.HEADER_TEXT);
+    private final Theme.Label lblTotal = new Theme.Label("0 employees", Theme.sans(Font.BOLD, 13), () -> Theme.TEXT_MUTED);
     private final Theme.Label lblNext = new Theme.Label("", Theme.mono(Font.BOLD, 18), () -> Theme.TEAL_MINT);
     private final Theme.Label lblFormTitle = new Theme.Label("Create a new employee", Theme.sans(Font.BOLD, 24), () -> Theme.TEXT);
     private final Theme.Label lblSubtitle = new Theme.Label("", Theme.sans(Font.PLAIN, 14), () -> Theme.LABEL);
@@ -89,8 +94,9 @@ public abstract class EmployeeForm extends JFrame {
                 if (confirmDiscard()) dispose();
             }
         });
-        setSize(1380, 900);
-        setMinimumSize(new Dimension(960, 620));
+        Theme.setDark(false);
+        setSize(1380, 840);
+        setMinimumSize(new Dimension(1050, 690));
         setLocationRelativeTo(null);
         setContentPane(new Theme.Surface(new BorderLayout(), () -> Theme.PAGE));
 
@@ -116,68 +122,29 @@ public abstract class EmployeeForm extends JFrame {
     // =====================================================================
 
     private JComponent buildHeader() {
-        JPanel header = new JPanel(new BorderLayout()) {
-            @Override protected void paintComponent(Graphics g) {
-                Graphics2D g2 = Theme.smooth(g);
-                g2.setPaint(new GradientPaint(0, 0, Theme.HEADER_A, getWidth(), getHeight(), Theme.HEADER_B));
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                // the teal-to-gold line along the bottom edge
-                g2.setPaint(new GradientPaint(0, 0, Theme.LINE_START, getWidth(), 0, Theme.LINE_END));
-                g2.fillRect(0, getHeight() - 4, getWidth(), 4);
-                g2.dispose();
-            }
-        };
-        header.setOpaque(false);
-        header.setBorder(new EmptyBorder(30, 40, 34, 40));
-
-        // left: logo + eyebrow + title
-        Theme.Tracked eyebrow = new Theme.Tracked("PEOPLE OPERATIONS", Theme.sans(Font.BOLD, 11), () -> Theme.TEAL_MINT, 2.2f);
-        eyebrow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        Title title = new Title();
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        Theme.Label credit = new Theme.Label(CREDIT, Theme.sans(Font.PLAIN, 13), () -> Theme.HEADER_MUTED);
-        credit.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(eyebrow);
-        titles.add(Box.createVerticalStrut(5));
-        titles.add(title);
-        titles.add(Box.createVerticalStrut(2));
-        titles.add(credit);
-
-        JPanel left = new JPanel();
-        left.setOpaque(false);
-        left.setLayout(new BoxLayout(left, BoxLayout.X_AXIS));
-        LogoTile logo = new LogoTile();
-        logo.setAlignmentY(Component.CENTER_ALIGNMENT);
-        titles.setAlignmentY(Component.CENTER_ALIGNMENT);
-        left.add(logo);
-        left.add(Box.createHorizontalStrut(18));
-        left.add(titles);
-
-        // right: two stats + theme toggle
-        JPanel right = new JPanel();
-        right.setOpaque(false);
-        right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));
-        JComponent stat1 = statBlock("TOTAL WORKFORCE", lblTotal);
-        JComponent stat2 = statBlock("NEXT EMPLOYEE CODE", lblNext);
-        VLine line = new VLine();
-        for (JComponent c : new JComponent[]{stat1, line, stat2, btnTheme}) c.setAlignmentY(Component.CENTER_ALIGNMENT);
-        right.add(stat1);
-        right.add(Box.createHorizontalStrut(28));
-        right.add(line);
-        right.add(Box.createHorizontalStrut(28));
-        right.add(stat2);
-        right.add(Box.createHorizontalStrut(28));
-        right.add(btnTheme);
-        right.add(Box.createHorizontalStrut(12));
-        Controls.Button counterTest = new Controls.Button("Counter tester", Controls.Button.Kind.OUTLINE, null);
-        counterTest.addActionListener(e -> CounterTesterPanel.open(this));
-        right.add(counterTest);
-
-        header.add(left, BorderLayout.WEST);
-        header.add(right, BorderLayout.EAST);
+        JPanel header = new Theme.Surface(new BorderLayout(20, 0), () -> Theme.CARD);
+        header.setBorder(new EmptyBorder(15, 30, 15, 30));
+        JPanel brand = new JPanel();
+        brand.setOpaque(false);
+        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
+        Theme.Label label = new Theme.Label("EMPLOYAPP  /  HUMAN RESOURCES", Theme.sans(Font.BOLD, 11), () -> Theme.LABEL);
+        Theme.Label heading = new Theme.Label("Employee Masterfile", Theme.sans(Font.BOLD, 23), () -> Theme.TEXT);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        brand.add(label);
+        brand.add(Box.createVerticalStrut(5));
+        brand.add(heading);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+        lblTotal.setFont(Theme.sans(Font.BOLD, 13));
+        actions.add(lblTotal);
+        actions.add(Box.createHorizontalStrut(16));
+        actions.add(btnCounter);
+        actions.add(btnTheme);
+        actions.add(btnHeaderNew);
+        header.add(brand, BorderLayout.WEST);
+        header.add(actions, BorderLayout.EAST);
+        header.setPreferredSize(new Dimension(900, 83));
         return header;
     }
 
@@ -197,12 +164,32 @@ public abstract class EmployeeForm extends JFrame {
     }
 
     private JComponent buildBody() {
-        JPanel body = new JPanel(new BorderLayout(0, 26));
-        body.setOpaque(false);
-        body.setBorder(new EmptyBorder(30, 40, 24, 40));
-        body.add(buildFormCard(), BorderLayout.NORTH);
-        body.add(buildDirectoryCard(), BorderLayout.CENTER);
-        return body;
+        workspace.setOpaque(false);
+        workspace.add(paddedView(buildDirectoryCard()), "directory");
+        JScrollPane editorScroll = new JScrollPane(paddedView(buildFormCard()));
+        editorScroll.setBorder(new EmptyBorder(0, 0, 0, 0));
+        editorScroll.getVerticalScrollBar().setUnitIncrement(20);
+        Controls.styleScroll(editorScroll);
+        workspace.add(editorScroll, "editor");
+        return workspace;
+    }
+
+    private JComponent paddedView(JComponent content) {
+        JPanel p = new Theme.Surface(new BorderLayout(), () -> Theme.PAGE);
+        p.setBorder(new EmptyBorder(24, 30, 22, 30));
+        p.add(content, BorderLayout.CENTER);
+        return p;
+    }
+
+    private void showDirectory() {
+        ((CardLayout) workspace.getLayout()).show(workspace, "directory");
+        txtSearch.requestFocusInWindow();
+    }
+
+    private void showEditor() {
+        ((CardLayout) workspace.getLayout()).show(workspace, "editor");
+        if (editorTabs != null) editorTabs.setSelectedIndex(0);
+        txtLast.requestFocusInWindow();
     }
 
     private JComponent buildFormCard() {
@@ -229,45 +216,50 @@ public abstract class EmployeeForm extends JFrame {
         top.add(titles, BorderLayout.WEST);
         top.add(pillWrap, BorderLayout.EAST);
 
-        // the fields: 3 rows x 5 columns
-        JPanel grid = new JPanel(new GridLayout(5, 5, 20, 20));
-        grid.setOpaque(false);
-        grid.setBorder(new EmptyBorder(28, 32, 30, 32));
-        grid.add(cell("EMPLOYEE CODE", false, txtId));
-        grid.add(cell("LAST NAME", true, txtLast));
-        grid.add(cell("FIRST NAME", true, txtFirst));
-        grid.add(cell("MIDDLE INITIAL", false, txtMI));
-        grid.add(cell("GENDER", false, cboGender));
+        // A real desktop editor groups related fields; the directory remains separate.
+        editorTabs = new JTabbedPane(JTabbedPane.TOP);
+        editorTabs.setFont(Theme.sans(Font.BOLD, 13));
+        editorTabs.setBackground(Theme.CARD);
+        editorTabs.setForeground(Theme.TEXT);
+        editorTabs.setBorder(new EmptyBorder(12, 22, 12, 22));
 
-        grid.add(cell("BIRTH DATE", false, txtBirth));
-        grid.add(cell("CONTACT NUMBER", false, txtContact));
-        grid.add(cell("EMAIL ADDRESS", true, txtEmail));
-        grid.add(cell("HOME ADDRESS", false, txtAddress));
-        grid.add(cell("DEPARTMENT", false, txtDept));
+        editorTabs.addTab("Personal information", fields(
+                cell("Employee code", false, txtId),
+                cell("Last name", true, txtLast),
+                cell("First name", true, txtFirst),
+                cell("Middle initial", false, txtMI),
+                cell("Gender", false, cboGender),
+                cell("Birth date  (YYYY-MM-DD)", false, txtBirth),
+                cell("Civil status", false, txtCivilStatus),
+                cell("Email address", true, txtEmail),
+                cell("Mobile number", false, txtContact),
+                cell("Home address", false, txtAddress)));
 
-        grid.add(cell("POSITION", false, txtPosition));
-        grid.add(cell("DATE HIRED", false, txtHired));
-        grid.add(cell("MONTHLY SALARY (PHP)", false, txtSalary));
-        grid.add(cell("EMPLOYMENT STATUS", false, cboStatus));
-        grid.add(cell("CIVIL STATUS", false, txtCivilStatus));
-        grid.add(cell("EMERGENCY CONTACT NAME", false, txtEmergencyContactName));
-        grid.add(cell("EMERGENCY RELATIONSHIP", false, txtEmergencyContactRelationship));
-        grid.add(cell("EMERGENCY CONTACT NO.", false, txtEmergencyContactNo));
-        grid.add(cell("EMPLOYMENT TYPE", false, txtEmploymentType));
-        grid.add(cell("SSS NUMBER", false, txtSssNo));
-        grid.add(cell("TIN", false, txtTinNo));
-        grid.add(cell("PHILHEALTH NUMBER", false, txtPhilhealthNo));
-        grid.add(cell("PAG-IBIG NUMBER", false, txtPagibigNo));
-        JPanel empty = new JPanel();
-        empty.setOpaque(false);
-        grid.add(empty);
+        editorTabs.addTab("Employment details", fields(
+                cell("Department", false, txtDept),
+                cell("Job title", false, txtPosition),
+                cell("Employment type", false, txtEmploymentType),
+                cell("Employment status", false, cboStatus),
+                cell("Date hired  (YYYY-MM-DD)", false, txtHired),
+                cell("Monthly salary (PHP)", false, txtSalary)));
+
+        editorTabs.addTab("Emergency contact", fields(
+                cell("Contact name", false, txtEmergencyContactName),
+                cell("Relationship", false, txtEmergencyContactRelationship),
+                cell("Mobile number", false, txtEmergencyContactNo)));
+
+        editorTabs.addTab("Government identifiers", fields(
+                cell("SSS number", false, txtSssNo),
+                cell("TIN", false, txtTinNo),
+                cell("PhilHealth number", false, txtPhilhealthNo),
+                cell("Pag-IBIG number", false, txtPagibigNo)));
 
         // bottom strip: delete on the left, New + Save on the right
         JPanel rightButtons = new JPanel();
         rightButtons.setOpaque(false);
         rightButtons.setLayout(new BoxLayout(rightButtons, BoxLayout.X_AXIS));
-        rightButtons.add(btnNew);
-        rightButtons.add(Box.createHorizontalStrut(12));
+        rightButtons.add(btnBack);
+        rightButtons.add(Box.createHorizontalStrut(10));
         rightButtons.add(btnSave);
 
         JPanel actions = new JPanel(new BorderLayout());
@@ -276,8 +268,26 @@ public abstract class EmployeeForm extends JFrame {
         actions.add(btnDelete, BorderLayout.WEST);
         actions.add(rightButtons, BorderLayout.EAST);
 
-        card.add(Theme.stack(top, new Theme.Divider(), grid, new Theme.Divider(), actions), BorderLayout.CENTER);
+        card.add(top, BorderLayout.NORTH);
+        card.add(editorTabs, BorderLayout.CENTER);
+        card.add(actions, BorderLayout.SOUTH);
         return card;
+    }
+
+    private JPanel fields(JComponent... components) {
+        JPanel grid = new JPanel(new GridLayout(0, 2, 20, 22));
+        grid.setOpaque(false);
+        grid.setBorder(new EmptyBorder(26, 20, 28, 20));
+        for (JComponent component : components) grid.add(component);
+        if (components.length % 2 != 0) {
+            JPanel filler = new JPanel();
+            filler.setOpaque(false);
+            grid.add(filler);
+        }
+        JPanel container = new JPanel(new BorderLayout());
+        container.setOpaque(false);
+        container.add(grid, BorderLayout.NORTH);
+        return container;
     }
 
     private JPanel cell(String label, boolean required, JComponent field) {
@@ -304,7 +314,7 @@ public abstract class EmployeeForm extends JFrame {
         eyebrowRow.add(dirLabel);
         eyebrowRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        Theme.Label title = new Theme.Label("Employee records", Theme.sans(Font.BOLD, 24), () -> Theme.TEXT);
+        Theme.Label title = new Theme.Label("Employee directory", Theme.sans(Font.BOLD, 23), () -> Theme.TEXT);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
         lblSubtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -331,7 +341,7 @@ public abstract class EmployeeForm extends JFrame {
 
         JPanel head = new JPanel(new BorderLayout());
         head.setOpaque(false);
-        head.setBorder(new EmptyBorder(26, 32, 24, 32));
+        head.setBorder(new EmptyBorder(24, 26, 22, 26));
         head.add(titles, BorderLayout.WEST);
         head.add(toolsWrap, BorderLayout.EAST);
 
@@ -381,7 +391,10 @@ public abstract class EmployeeForm extends JFrame {
     // =====================================================================
 
     private void wireEvents() {
-        btnNew.addActionListener(e -> { if (confirmDiscard()) clearForm(); });
+        btnNew.addActionListener(e -> { if (confirmDiscard()) { clearForm(); showEditor(); } });
+        btnHeaderNew.addActionListener(e -> { if (confirmDiscard()) { clearForm(); showEditor(); } });
+        btnBack.addActionListener(e -> { if (confirmDiscard()) showDirectory(); });
+        btnCounter.addActionListener(e -> CounterTesterPanel.open(this));
         btnSave.addActionListener(e -> onSave());
         btnDelete.addActionListener(e -> onDelete());
         btnTheme.addActionListener(e -> {
@@ -414,6 +427,7 @@ public abstract class EmployeeForm extends JFrame {
                 editing = sel;
                 fillForm(sel);
                 baseline = snapshot();
+                showEditor();
             }
             refreshMode();
         });
@@ -469,8 +483,6 @@ public abstract class EmployeeForm extends JFrame {
         String dept = (String) cboDeptFilter.getSelectedItem();
         table.setFilter(txtSearch.getText(), ALL_DEPARTMENTS.equals(dept) ? "" : dept);
         lblShowing.setText("Showing " + table.getRowCount() + " of " + table.totalCount() + " records");
-        int rows = Math.max(3, Math.min(8, table.getRowCount()));
-        tableScroll.setPreferredSize(new Dimension(100, 48 + rows * table.getRowHeight()));
         tableScroll.revalidate();
     }
 
@@ -569,6 +581,7 @@ public abstract class EmployeeForm extends JFrame {
             baseline = snapshot();
             loadTable();
             clearForm(false);   // generates the NEXT smart code
+            showDirectory();
             pill.set((wasEditing ? "Saved changes to " : "Added ") + savedId, () -> Theme.OK);
         } catch (SQLException ex) {
             showError(ex);
@@ -586,6 +599,7 @@ public abstract class EmployeeForm extends JFrame {
             dao.deactivate(sel.getEmpId());
             loadTable();
             clearForm(false);
+            showDirectory();
             pill.set("Deactivated " + sel.getEmpId(), () -> Theme.DANGER);
         } catch (SQLException ex) {
             showError(ex);
