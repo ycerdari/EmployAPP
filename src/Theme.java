@@ -42,25 +42,26 @@ public final class Theme {
     private static void apply(boolean d) {
         dark = d;
         if (d) {
-            PAGE = c(0x0D141C);
-            HEADER_A = c(0x162432);  HEADER_B = c(0x1C313C);
-            HEADER_TEXT = c(0xFFFFFF);  HEADER_MUTED = c(0x8FA0B3);  HEADER_LINE = c(0x2C3E4C);
-            CARD = c(0x1B2631);  CARD_LINE = c(0x273341);
-            INPUT_BG = c(0x1B2631);  WELL = c(0x121C26);  INPUT_BORDER = c(0x32404E);
-            TEXT = c(0xEDF0F4);  TEXT_MUTED = c(0xB3BBC6);  TEXT_SUBTLE = c(0x717F8D);
-            LABEL = c(0x8E9BAA);  PLACEHOLDER = c(0x5F6C7A);
-            TEAL = c(0x3A766F);  TEAL_HOVER = c(0x458880);  TEAL_TEXT = c(0x5FC0AE);
-            TEAL_MINT = c(0x7FE3C3);  EYEBROW = c(0x3F8F80);
-            LINE_START = c(0x5BB8A8);  LINE_END = c(0xD8B735);
-            SELECT_ROW = c(0x21343C);  HOVER_ROW = c(0x1F2B37);  TABLE_FOOT = c(0x121C26);
-            DANGER = c(0xE0707A);  OK = c(0x5FC0AE);  WARN = c(0xE0BE4D);
-            ACTIVE_BG = c(0x22403C);  ACTIVE_FG = c(0x6FD6AC);
-            LEAVE_BG = c(0x3D3F2D);   LEAVE_FG = c(0xE3C456);
-            OFF_BG = c(0x2D3946);     OFF_FG = c(0x9AA7B6);
-            AVATAR_BG = c(0x2D3946);  AVATAR_FG = c(0xD3DAE4);
-            THUMB = c(0x3A4756);  THUMB_HOVER = c(0x4C5B6B);
-            OUTLINE_BORDER = c(0xDDE3EC);
-            TOGGLE_BG = c(0x26363F);  TOGGLE_BORDER = c(0x42515B);  TOGGLE_ICON_BG = c(0x3A4A55);
+            // The same restrained enterprise palette in a low-glare dark mode.
+            PAGE = c(0x141A23);
+            HEADER_A = c(0x1C2430); HEADER_B = c(0x1C2430);
+            HEADER_TEXT = c(0xF2F5FA); HEADER_MUTED = c(0x9CAABC); HEADER_LINE = c(0x344050);
+            CARD = c(0x1C2430); CARD_LINE = c(0x354151);
+            INPUT_BG = c(0x202B38); WELL = c(0x17202B); INPUT_BORDER = c(0x455468);
+            TEXT = c(0xF2F5FA); TEXT_MUTED = c(0xB2C0D0); TEXT_SUBTLE = c(0x93A4B8);
+            LABEL = c(0xC0CAD7); PLACEHOLDER = c(0x8293A7);
+            TEAL = c(0x426EA6); TEAL_HOVER = c(0x5481BD); TEAL_TEXT = c(0xA9C7F5);
+            TEAL_MINT = c(0xB8D3FF); EYEBROW = c(0xA5BADD);
+            LINE_START = c(0x426EA6); LINE_END = c(0x426EA6);
+            SELECT_ROW = c(0x263D55); HOVER_ROW = c(0x263242); TABLE_FOOT = c(0x1A2330);
+            DANGER = c(0xF19AA1); OK = c(0x7BD4AE); WARN = c(0xE6C47D);
+            ACTIVE_BG = c(0x254638); ACTIVE_FG = c(0x9BE8BE);
+            LEAVE_BG = c(0x524526); LEAVE_FG = c(0xF5D58A);
+            OFF_BG = c(0x354253); OFF_FG = c(0xCFD8E5);
+            AVATAR_BG = c(0x35465B); AVATAR_FG = c(0xD9E6F5);
+            THUMB = c(0x4C5A6E); THUMB_HOVER = c(0x6C809B);
+            OUTLINE_BORDER = c(0x5B6F88);
+            TOGGLE_BG = c(0x263242); TOGGLE_BORDER = c(0x455468); TOGGLE_ICON_BG = c(0x344357);
         } else {
             // Calibrated corporate palette: navy typography, cool neutrals, restrained blue.
             PAGE = c(0xF4F6FA);
@@ -183,7 +184,7 @@ public final class Theme {
 
     /** The rounded white/navy panels (form card, directory card). */
     public static class Card extends JPanel {
-        private static final int RADIUS = 11;
+        private static final int RADIUS = 8;
         public Card(LayoutManager lm, Insets padding) {
             super(lm);
             setOpaque(false);
