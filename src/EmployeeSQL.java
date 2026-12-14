@@ -21,7 +21,7 @@ public class EmployeeSQL {
     public void insert(Employee e) throws SQLException {
         String sql = "INSERT INTO employee (emp_id, last_name, first_name, middle_initial, gender, "
                 + "birth_date, address, contact_no, email, department, position, date_hired, "
-                + "salary, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                + "salary, status, civil_status, emergency_contact_name, emergency_contact_relationship, emergency_contact_no, employment_type, sss_no, tin_no, philhealth_no, pagibig_no) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection con = connect(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, e.getEmpId());
             ps.setString(2, e.getLastName());
@@ -37,6 +37,15 @@ public class EmployeeSQL {
             ps.setString(12, e.getDateHired());
             ps.setDouble(13, e.getSalary());
             ps.setString(14, e.getStatus());
+            ps.setString(15, e.getCivilStatus());
+            ps.setString(16, e.getEmergencyContactName());
+            ps.setString(17, e.getEmergencyContactRelationship());
+            ps.setString(18, e.getEmergencyContactNo());
+            ps.setString(19, e.getEmploymentType());
+            ps.setString(20, e.getSssNo());
+            ps.setString(21, e.getTinNo());
+            ps.setString(22, e.getPhilhealthNo());
+            ps.setString(23, e.getPagibigNo());
             ps.executeUpdate();
         }
     }
@@ -44,7 +53,7 @@ public class EmployeeSQL {
     public void update(Employee e) throws SQLException {
         String sql = "UPDATE employee SET last_name=?, first_name=?, middle_initial=?, gender=?, "
                 + "birth_date=?, address=?, contact_no=?, email=?, department=?, position=?, "
-                + "date_hired=?, salary=?, status=? WHERE emp_id=?";
+                + "date_hired=?, salary=?, status=?, civil_status=?, emergency_contact_name=?, emergency_contact_relationship=?, emergency_contact_no=?, employment_type=?, sss_no=?, tin_no=?, philhealth_no=?, pagibig_no=? WHERE emp_id=?";
         try (Connection con = connect(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, e.getLastName());
             ps.setString(2, e.getFirstName());
@@ -59,7 +68,16 @@ public class EmployeeSQL {
             ps.setString(11, e.getDateHired());
             ps.setDouble(12, e.getSalary());
             ps.setString(13, e.getStatus());
-            ps.setString(14, e.getEmpId());
+            ps.setString(14, e.getCivilStatus());
+            ps.setString(15, e.getEmergencyContactName());
+            ps.setString(16, e.getEmergencyContactRelationship());
+            ps.setString(17, e.getEmergencyContactNo());
+            ps.setString(18, e.getEmploymentType());
+            ps.setString(19, e.getSssNo());
+            ps.setString(20, e.getTinNo());
+            ps.setString(21, e.getPhilhealthNo());
+            ps.setString(22, e.getPagibigNo());
+            ps.setString(23, e.getEmpId());
             ps.executeUpdate();
         }
     }
@@ -84,7 +102,7 @@ public class EmployeeSQL {
                         rs.getString("middle_initial"), rs.getString("gender"),
                         rs.getString("birth_date"), rs.getString("address"), rs.getString("contact_no"),
                         rs.getString("email"), rs.getString("department"), rs.getString("position"),
-                        rs.getString("date_hired"), rs.getDouble("salary"), rs.getString("status")));
+                        rs.getString("date_hired"), rs.getDouble("salary"), rs.getString("status"), rs.getString("civil_status"), rs.getString("emergency_contact_name"), rs.getString("emergency_contact_relationship"), rs.getString("emergency_contact_no"), rs.getString("employment_type"), rs.getString("sss_no"), rs.getString("tin_no"), rs.getString("philhealth_no"), rs.getString("pagibig_no")));
             }
         }
         return list;
