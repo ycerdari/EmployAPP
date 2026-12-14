@@ -77,7 +77,7 @@ public class EmployeeTable extends JTable {
 
     /** Shows only rows that match the search text and the department. */
     public void setFilter(String query, String department) {
-        final String q = query == null ? "" : query.trim().toLowerCase();
+        final String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
         final String dept = department == null ? "" : department;
         sorter.setRowFilter(new RowFilter<Model, Integer>() {
             @Override public boolean include(Entry<? extends Model, ? extends Integer> entry) {
@@ -85,7 +85,7 @@ public class EmployeeTable extends JTable {
                 if (!dept.isEmpty() && !dept.equalsIgnoreCase(nz(e.getDepartment()))) return false;
                 if (q.isEmpty()) return true;
                 String hay = (e.getEmpId() + " " + fullName(e) + " " + nz(e.getEmail()) + " " + nz(e.getDepartment())
-                        + " " + nz(e.getPosition()) + " " + nz(e.getContactNo())).toLowerCase();
+                        + " " + nz(e.getPosition()) + " " + nz(e.getContactNo()) + " " + nz(e.getEmploymentType())).toLowerCase(java.util.Locale.ROOT);
                 return hay.contains(q);
             }
         });
