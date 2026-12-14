@@ -41,7 +41,7 @@ public final class Controls {
         }
 
         @Override public Dimension getPreferredSize() {
-            return new Dimension(super.getPreferredSize().width, 46);
+            return new Dimension(super.getPreferredSize().width, 42);
         }
         @Override public Color getForeground() { return Theme.TEXT; }
         @Override public Color getCaretColor() { return Theme.TEAL_TEXT; }
@@ -52,7 +52,7 @@ public final class Controls {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = Theme.smooth(g);
             g2.setColor(well ? Theme.WELL : Theme.INPUT_BG);
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 20, 20));
+            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 12, 12));
             g2.dispose();
 
             super.paintComponent(g);
@@ -76,7 +76,7 @@ public final class Controls {
             boolean focus = hasFocus();
             g2.setStroke(new BasicStroke(focus ? 1.6f : 1f));
             g2.setColor(focus ? Theme.TEAL_TEXT : Theme.INPUT_BORDER);
-            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 20, 20));
+            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 12, 12));
             g2.dispose();
         }
     }
@@ -101,14 +101,14 @@ public final class Controls {
         public Combo(String... items) { this(false, items); }
 
         @Override public Dimension getPreferredSize() {
-            return new Dimension(super.getPreferredSize().width, 46);
+            return new Dimension(super.getPreferredSize().width, 42);
         }
         @Override public Color getForeground() { return Theme.TEXT; }
 
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = Theme.smooth(g);
             g2.setColor(well ? Theme.WELL : Theme.INPUT_BG);
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 20, 20));
+            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 12, 12));
             g2.dispose();
             super.paintComponent(g);
         }
@@ -117,7 +117,7 @@ public final class Controls {
             boolean active = hasFocus() || isPopupVisible();
             g2.setStroke(new BasicStroke(active ? 1.6f : 1f));
             g2.setColor(active ? Theme.TEAL_TEXT : Theme.INPUT_BORDER);
-            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 20, 20));
+            g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2, getHeight() - 2, 12, 12));
             g2.dispose();
         }
     }
@@ -218,8 +218,8 @@ public final class Controls {
         @Override public Dimension getPreferredSize() {
             FontMetrics fm = getFontMetrics(getFont());
             int textW = fm.stringWidth(getText());
-            if (kind == Kind.TOGGLE) return new Dimension(7 + 32 + 10 + textW + 20, 46);
-            return new Dimension(36 + textW + (icon != null ? 26 : 0), 46);
+            if (kind == Kind.TOGGLE) return new Dimension(7 + 32 + 10 + textW + 20, 42);
+            return new Dimension(32 + textW + (icon != null ? 24 : 0), 42);
         }
 
         @Override protected void paintComponent(Graphics g) {
@@ -256,12 +256,12 @@ public final class Controls {
 
             if (fill != null) {
                 g2.setColor(fill);
-                g2.fill(new RoundRectangle2D.Float(0, 0, w - 1, h - 1, 24, 24));
+                g2.fill(new RoundRectangle2D.Float(0, 0, w - 1, h - 1, 12, 12));
             }
             if (border != null) {
                 g2.setStroke(new BasicStroke(1f));
                 g2.setColor(border);
-                g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, w - 2, h - 2, 24, 24));
+                g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, w - 2, h - 2, 12, 12));
             }
 
             g2.setFont(getFont());
