@@ -61,7 +61,7 @@ public abstract class EmployeeForm extends JFrame {
 
     // ---- buttons ----
     private final Controls.Button btnTheme = new Controls.Button("Light mode", Controls.Button.Kind.TOGGLE, Icons.SUN);
-    private final Controls.Button btnDelete = new Controls.Button("Delete record", Controls.Button.Kind.DANGER_GHOST, Icons.TRASH);
+    private final Controls.Button btnDelete = new Controls.Button("Deactivate record", Controls.Button.Kind.DANGER_GHOST, Icons.TRASH);
     private final Controls.Button btnNew = new Controls.Button("New", Controls.Button.Kind.OUTLINE, Icons.PLUS);
     private final Controls.Button btnSave = new Controls.Button("Add employee", Controls.Button.Kind.PRIMARY, Icons.PLUS);
 
@@ -76,12 +76,19 @@ public abstract class EmployeeForm extends JFrame {
     private boolean adjusting = false;
     /** The employee being edited, or null when the form is in "create" mode. */
     private Employee editing = null;
+    private java.util.List<String> baseline = java.util.Collections.emptyList();
+    private boolean restoringSelection;
 
     protected EmployeeForm(String variation, IdGenerator idGenerator) {
         this.idGenerator = java.util.Objects.requireNonNull(idGenerator);
         this.variation = variation;
         setTitle("Employee Masterfile (201) - " + variation);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosing(java.awt.event.WindowEvent e) {
+                if (confirmDiscard()) dispose();
+            }
+        });
         setSize(1380, 900);
         setMinimumSize(new Dimension(960, 620));
         setLocationRelativeTo(null);
@@ -370,7 +377,7 @@ public abstract class EmployeeForm extends JFrame {
     // =====================================================================
 
     private void wireEvents() {
-        btnNew.addActionListener(e -> clearForm());
+        btnNew.addActionListener(e -> { if (confirmDiscard()) clearForm(); });
         btnSave.addActionListener(e -> onSave());
         btnDelete.addActionListener(e -> onDelete());
         btnTheme.addActionListener(e -> {
@@ -381,12 +388,29 @@ public abstract class EmployeeForm extends JFrame {
         });
 
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) return;
+            if (e.getValueIsAdjusting() || restoringSelection) return;
             Employee sel = table.getSelectedEmployee();
-            if (sel != null) {            // a row was clicked: edit that employee
+            if (sel != null && sel != editing) {
+                if (!confirmDiscard()) {
+                    restoringSelection = true;
+                    try {
+                        table.clearSelection();
+                        if (editing != null) {
+                            for (int i = 0; i < table.getRowCount(); i++) {
+                                int modelRow = table.convertRowIndexToModel(i);
+                                if (table.getEmployees().get(modelRow).getEmpId().equals(editing.getEmpId())) {
+                                    table.setRowSelectionInterval(i, i);
+                                    break;
+                                }
+                            }
+                        }
+                    } finally { restoringSelection = false; }
+                    return;
+                }
                 editing = sel;
                 fillForm(sel);
-            }                             // (no row selected because a search hid it? keep editing)
+                baseline = snapshot();
+            }
             refreshMode();
         });
 
@@ -474,6 +498,7 @@ public abstract class EmployeeForm extends JFrame {
         cboStatus.setSelectedIndex(0);
         refreshMode();
         if (resetPill) pill.set("Ready to add a new employee", () -> Theme.OK);
+        baseline = snapshot();
         txtLast.requestFocusInWindow();
     }
 
@@ -483,7 +508,7 @@ public abstract class EmployeeForm extends JFrame {
         lblFormTitle.setText(isEditing ? "Edit employee" : "Create a new employee");
         btnSave.setText(isEditing ? "Save changes" : "Add employee");
         btnSave.setIconPainter(isEditing ? Icons.CHECK : Icons.PLUS);
-        btnDelete.setEnabled(isEditing);
+        btnDelete.setEnabled(isEditing && !"Inactive".equalsIgnoreCase(editing.getStatus()));
         if (isEditing) pill.set("Editing " + editing.getEmpId(), () -> Theme.WARN);
     }
 
@@ -513,6 +538,23 @@ public abstract class EmployeeForm extends JFrame {
         txtPagibigNo.setText(EmployeeTable.nz(e.getPagibigNo()));
     }
 
+    private java.util.List<String> snapshot() {
+        java.util.List<String> values = new ArrayList<>();
+        for (Controls.TextField field : new Controls.TextField[]{txtLast, txtFirst, txtMI, txtBirth,
+                txtContact, txtEmail, txtAddress, txtDept, txtPosition, txtHired, txtSalary,
+                txtCivilStatus, txtEmergencyContactName, txtEmergencyContactRelationship,
+                txtEmergencyContactNo, txtEmploymentType, txtSssNo, txtTinNo, txtPhilhealthNo, txtPagibigNo})
+            values.add(field.getText());
+        values.add(String.valueOf(cboGender.getSelectedItem()));
+        values.add(String.valueOf(cboStatus.getSelectedItem()));
+        return values;
+    }
+
+    private boolean confirmDiscard() {
+        return baseline.isEmpty() || baseline.equals(snapshot()) ||
+                Dialogs.confirm(this, "Unsaved changes", "Discard your unsaved changes?", "Discard", true);
+    }
+
     private void onSave() {
         Employee emp = readForm();
         if (emp == null) return;
@@ -520,6 +562,7 @@ public abstract class EmployeeForm extends JFrame {
         try {
             String savedId = emp.getEmpId();
             if (wasEditing) dao.update(emp); else savedId = dao.insertNext(emp, idGenerator);
+            baseline = snapshot();
             loadTable();
             clearForm(false);   // generates the NEXT smart code
             pill.set((wasEditing ? "Saved changes to " : "Added ") + savedId, () -> Theme.OK);
@@ -530,16 +573,16 @@ public abstract class EmployeeForm extends JFrame {
 
     private void onDelete() {
         Employee sel = editing;
-        if (sel == null) return;
-        boolean yes = Dialogs.confirm(this, "Delete this employee?",
-                "This permanently removes " + EmployeeTable.fullName(sel) + " (" + sel.getEmpId()
-                        + ") from the database.", "Delete", true);
+        if (sel == null || !confirmDiscard()) return;
+        boolean yes = Dialogs.confirm(this, "Deactivate this employee?",
+                "This marks " + EmployeeTable.fullName(sel) + " (" + sel.getEmpId()
+                        + ") as Inactive while preserving the record.", "Deactivate", true);
         if (!yes) return;
         try {
-            dao.delete(sel.getEmpId());
+            dao.deactivate(sel.getEmpId());
             loadTable();
             clearForm(false);
-            pill.set("Deleted " + sel.getEmpId(), () -> Theme.DANGER);
+            pill.set("Deactivated " + sel.getEmpId(), () -> Theme.DANGER);
         } catch (SQLException ex) {
             showError(ex);
         }
