@@ -21,6 +21,8 @@ public class EmployeeTable extends JTable {
         super();
         setModel(model);
         setRowSorter(sorter);
+        sorter.setSortable(6, false);
+        sorter.setSortsOnUpdates(true);
         setOpaque(false);
         setShowGrid(false);
         setIntercellSpacing(new Dimension(0, 0));
@@ -28,7 +30,7 @@ public class EmployeeTable extends JTable {
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setFillsViewportHeight(true);
         setAutoResizeMode(AUTO_RESIZE_ALL_COLUMNS);
-        setDefaultRenderer(Object.class, new Cells());
+        setDefaultRenderer(String.class, new Cells());
         setFocusable(true);
         for (int i = 0; i < WIDTHS.length; i++) getColumnModel().getColumn(i).setPreferredWidth(WIDTHS[i]);
         getColumnModel().getColumn(WIDTHS.length - 1).setMaxWidth(56);
@@ -39,6 +41,7 @@ public class EmployeeTable extends JTable {
         header.setResizingAllowed(false);
         header.setDefaultRenderer(new HeaderCell());
         header.setPreferredSize(new Dimension(10, 48));
+        sorter.addRowSorterListener(e -> header.repaint());
 
         MouseAdapter hover = new MouseAdapter() {
             @Override public void mouseMoved(MouseEvent e) {
@@ -82,11 +85,17 @@ public class EmployeeTable extends JTable {
         sorter.setRowFilter(new RowFilter<Model, Integer>() {
             @Override public boolean include(Entry<? extends Model, ? extends Integer> entry) {
                 Employee e = model.data.get(entry.getIdentifier());
-                if (!dept.isEmpty() && !dept.equalsIgnoreCase(nz(e.getDepartment()))) return false;
+                if (!dept.isEmpty() && !dept.equalsIgnoreCase(nz(e.getDepartment()).trim())) return false;
                 if (q.isEmpty()) return true;
-                String hay = (e.getEmpId() + " " + fullName(e) + " " + nz(e.getEmail()) + " " + nz(e.getDepartment())
-                        + " " + nz(e.getPosition()) + " " + nz(e.getContactNo()) + " " + nz(e.getEmploymentType())).toLowerCase(java.util.Locale.ROOT);
-                return hay.contains(q);
+                String hay = String.join(" ", nz(e.getEmpId()), fullName(e),
+                        nz(e.getLastName()) + " " + nz(e.getFirstName()),
+                        nz(e.getEmail()), nz(e.getDepartment()), nz(e.getPosition()),
+                        nz(e.getContactNo()), prettyPhone(e.getContactNo()),
+                        nz(e.getEmploymentType()), nz(e.getStatus()), nz(e.getDateHired()))
+                        .toLowerCase(java.util.Locale.ROOT);
+                for (String token : q.split("\\s+"))
+                    if (!hay.contains(token)) return false;
+                return true;
             }
         });
     }
@@ -126,12 +135,24 @@ public class EmployeeTable extends JTable {
         @Override public int getRowCount() { return data.size(); }
         @Override public int getColumnCount() { return HEADERS.length; }
         @Override public String getColumnName(int c) { return HEADERS[c]; }
-        @Override public Object getValueAt(int r, int c) { return data.get(r); }
+        @Override public Class<?> getColumnClass(int c) { return String.class; }
+        @Override public Object getValueAt(int r, int c) {
+            Employee e = data.get(r);
+            switch (c) {
+                case 0: return fullName(e);
+                case 1: return nz(e.getDepartment());
+                case 2: return nz(e.getPosition());
+                case 3: return nz(e.getEmail()) + " " + nz(e.getContactNo());
+                case 4: return nz(e.getDateHired());
+                case 5: return statusLabel(e.getStatus());
+                default: return "";
+            }
+        }
         @Override public boolean isCellEditable(int r, int c) { return false; }
     }
 
     // ---------------- header cell ----------------
-    private static class HeaderCell extends JComponent implements TableCellRenderer {
+    private class HeaderCell extends JComponent implements TableCellRenderer {
         private String text = "";
         private int col;
         @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
@@ -149,7 +170,12 @@ public class EmployeeTable extends JTable {
             FontMetrics fm = g2.getFontMetrics();
             int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
             g2.setColor(Theme.LABEL);
-            Theme.drawTracked(g2, text, col == 0 ? 32 : 12, y, 1.3f);
+            int end = Theme.drawTracked(g2, text, col == 0 ? 32 : 12, y, 1.3f);
+            java.util.List<? extends RowSorter.SortKey> keys = sorter.getSortKeys();
+            if (!keys.isEmpty() && keys.get(0).getColumn() == col) {
+                g2.setColor(Theme.TEAL_TEXT);
+                g2.drawString(keys.get(0).getSortOrder() == SortOrder.ASCENDING ? "\u25B2" : "\u25BC", end + 7, y);
+            }
             g2.dispose();
         }
     }
@@ -161,7 +187,7 @@ public class EmployeeTable extends JTable {
         private boolean selected, hovered;
 
         @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int row, int c) {
-            emp = (Employee) v;
+            emp = model.data.get(convertRowIndexToModel(row));
             col = c;
             selected = sel;
             hovered = row == hoverRow;
