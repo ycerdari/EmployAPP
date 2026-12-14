@@ -45,7 +45,7 @@ public class EmployeeSQL {
     private void insertWithId(Employee e, String employeeId) throws SQLException {
         String sql = "INSERT INTO employee (emp_id, last_name, first_name, middle_initial, gender, "
                 + "birth_date, address, contact_no, email, department, position, date_hired, "
-                + "salary, status, civil_status, emergency_contact_name, emergency_contact_relationship, emergency_contact_no, employment_type, sss_no, tin_no, philhealth_no, pagibig_no) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                + "salary, status, civil_status, emergency_contact_name, emergency_contact_relationship, emergency_contact_no, employment_type, sss_no, tin_no, philhealth_no, pagibig_no, deactivated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CASE WHEN ?='Inactive' THEN CURRENT_TIMESTAMP ELSE NULL END)";
         try (Connection con = connect(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, employeeId);
             ps.setString(2, e.getLastName());
@@ -70,6 +70,7 @@ public class EmployeeSQL {
             ps.setString(21, e.getTinNo());
             ps.setString(22, e.getPhilhealthNo());
             ps.setString(23, e.getPagibigNo());
+            ps.setString(24, e.getStatus());
             ps.executeUpdate();
         }
     }
@@ -77,7 +78,7 @@ public class EmployeeSQL {
     public void update(Employee e) throws SQLException {
         String sql = "UPDATE employee SET last_name=?, first_name=?, middle_initial=?, gender=?, "
                 + "birth_date=?, address=?, contact_no=?, email=?, department=?, position=?, "
-                + "date_hired=?, salary=?, status=?, civil_status=?, emergency_contact_name=?, emergency_contact_relationship=?, emergency_contact_no=?, employment_type=?, sss_no=?, tin_no=?, philhealth_no=?, pagibig_no=? WHERE emp_id=?";
+                + "date_hired=?, salary=?, status=?, civil_status=?, emergency_contact_name=?, emergency_contact_relationship=?, emergency_contact_no=?, employment_type=?, sss_no=?, tin_no=?, philhealth_no=?, pagibig_no=?, deactivated_at=CASE WHEN ?='Inactive' THEN COALESCE(deactivated_at,CURRENT_TIMESTAMP) ELSE NULL END WHERE emp_id=?";
         try (Connection con = connect(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, e.getLastName());
             ps.setString(2, e.getFirstName());
@@ -101,14 +102,15 @@ public class EmployeeSQL {
             ps.setString(20, e.getTinNo());
             ps.setString(21, e.getPhilhealthNo());
             ps.setString(22, e.getPagibigNo());
-            ps.setString(23, e.getEmpId());
+            ps.setString(23, e.getStatus());
+            ps.setString(24, e.getEmpId());
             ps.executeUpdate();
         }
     }
 
-    public void delete(String empId) throws SQLException {
+    public void deactivate(String empId) throws SQLException {
         try (Connection con = connect();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM employee WHERE emp_id=?")) {
+             PreparedStatement ps = con.prepareStatement("UPDATE employee SET status='Inactive', deactivated_at=COALESCE(deactivated_at,CURRENT_TIMESTAMP) WHERE emp_id=?")) {
             ps.setString(1, empId);
             ps.executeUpdate();
         }
