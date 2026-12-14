@@ -31,8 +31,8 @@ public final class Theme {
     public static Color THUMB, THUMB_HOVER;
     public static Color OUTLINE_BORDER, TOGGLE_BG, TOGGLE_BORDER, TOGGLE_ICON_BG;
 
-    private static boolean dark = true;
-    static { apply(true); }
+    private static boolean dark = false;
+    static { apply(false); }
 
     public static boolean isDark() { return dark; }
     public static void setDark(boolean d) { apply(d); }
@@ -62,25 +62,26 @@ public final class Theme {
             OUTLINE_BORDER = c(0xDDE3EC);
             TOGGLE_BG = c(0x26363F);  TOGGLE_BORDER = c(0x42515B);  TOGGLE_ICON_BG = c(0x3A4A55);
         } else {
-            PAGE = c(0xF2F5F8);
-            HEADER_A = c(0xFFFFFF);  HEADER_B = c(0xE8F2F1);
-            HEADER_TEXT = c(0x152230);  HEADER_MUTED = c(0x5B6B7C);  HEADER_LINE = c(0xD5DEE6);
-            CARD = c(0xFFFFFF);  CARD_LINE = c(0xE1E7EE);
-            INPUT_BG = c(0xFFFFFF);  WELL = c(0xF0F4F8);  INPUT_BORDER = c(0xCBD5E1);
-            TEXT = c(0x152230);  TEXT_MUTED = c(0x4B5B6C);  TEXT_SUBTLE = c(0x7A8896);
-            LABEL = c(0x5B6B7C);  PLACEHOLDER = c(0x9AA7B5);
-            TEAL = c(0x2E8074);  TEAL_HOVER = c(0x266B61);  TEAL_TEXT = c(0x1F7A6C);
-            TEAL_MINT = c(0x1B8F7A);  EYEBROW = c(0x2E8B7A);
-            LINE_START = c(0x5BB8A8);  LINE_END = c(0xD8B735);
-            SELECT_ROW = c(0xE6F3F0);  HOVER_ROW = c(0xF4F7FA);  TABLE_FOOT = c(0xF4F7FA);
-            DANGER = c(0xC8404A);  OK = c(0x1F9A74);  WARN = c(0xC79A12);
-            ACTIVE_BG = c(0xDDF3EA);  ACTIVE_FG = c(0x1D7F5A);
-            LEAVE_BG = c(0xFBF0CF);   LEAVE_FG = c(0x8A6A0B);
-            OFF_BG = c(0xE6EBF1);     OFF_FG = c(0x5B6B7C);
-            AVATAR_BG = c(0xE3EAF1);  AVATAR_FG = c(0x41536A);
-            THUMB = c(0xC3CDD8);  THUMB_HOVER = c(0xA9B6C4);
-            OUTLINE_BORDER = c(0xB8C4D2);
-            TOGGLE_BG = c(0xFFFFFF);  TOGGLE_BORDER = c(0xCBD5E1);  TOGGLE_ICON_BG = c(0xEAF0F5);
+            // Calibrated corporate palette: navy typography, cool neutrals, restrained blue.
+            PAGE = c(0xF4F6FA);
+            HEADER_A = c(0xFFFFFF); HEADER_B = c(0xFFFFFF);
+            HEADER_TEXT = c(0x17243A); HEADER_MUTED = c(0x64748B); HEADER_LINE = c(0xE4E9F0);
+            CARD = c(0xFFFFFF); CARD_LINE = c(0xE3E9F0);
+            INPUT_BG = c(0xFFFFFF); WELL = c(0xF6F8FB); INPUT_BORDER = c(0xC9D3E0);
+            TEXT = c(0x18263C); TEXT_MUTED = c(0x526279); TEXT_SUBTLE = c(0x7C8BA0);
+            LABEL = c(0x55657B); PLACEHOLDER = c(0x98A4B4);
+            TEAL = c(0x254D85); TEAL_HOVER = c(0x193F73); TEAL_TEXT = c(0x254D85);
+            TEAL_MINT = c(0x254D85); EYEBROW = c(0x4B6486);
+            LINE_START = c(0x254D85); LINE_END = c(0x254D85);
+            SELECT_ROW = c(0xEAF1FC); HOVER_ROW = c(0xF6F9FD); TABLE_FOOT = c(0xFAFBFD);
+            DANGER = c(0xB5434F); OK = c(0x247451); WARN = c(0x966818);
+            ACTIVE_BG = c(0xE4F5EC); ACTIVE_FG = c(0x23714E);
+            LEAVE_BG = c(0xFFF3D8); LEAVE_FG = c(0x8B6013);
+            OFF_BG = c(0xEDF0F5); OFF_FG = c(0x68778C);
+            AVATAR_BG = c(0xE7EDF5); AVATAR_FG = c(0x435873);
+            THUMB = c(0xC7D1DD); THUMB_HOVER = c(0x97A8BC);
+            OUTLINE_BORDER = c(0xC6D1DF);
+            TOGGLE_BG = c(0xF5F7FB); TOGGLE_BORDER = c(0xD3DBE6); TOGGLE_ICON_BG = c(0xE9EFF7);
         }
     }
 
@@ -96,7 +97,7 @@ public final class Theme {
         return names[names.length - 1];
     }
 
-    public static final String SANS = pick("Inter", "Segoe UI", "Dialog");
+    public static final String SANS = pick("Aptos", "Segoe UI Variable", "Segoe UI", "Inter", "Dialog");
     public static final String MONO = pick("JetBrains Mono", "Consolas", "Monospaced");
 
     public static Font sans(int style, int size) { return new Font(SANS, style, size); }
@@ -182,7 +183,7 @@ public final class Theme {
 
     /** The rounded white/navy panels (form card, directory card). */
     public static class Card extends JPanel {
-        private static final int RADIUS = 18;
+        private static final int RADIUS = 11;
         public Card(LayoutManager lm, Insets padding) {
             super(lm);
             setOpaque(false);
