@@ -4,12 +4,7 @@ import javax.swing.SwingUtilities;
 public class EmployeeFormV2 extends EmployeeForm {
 
     public EmployeeFormV2() {
-        super("Variation 2: regex code counter");
-    }
-
-    @Override
-    protected String generateNextId(String lastId) {
-        return SmartCounterV2.nextId(lastId);
+        super("Variation 2: regex code counter", SmartCounterV2::nextId);
     }
 
     public static void main(String[] args) {
