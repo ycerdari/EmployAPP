@@ -7,11 +7,12 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The "Employee records" table: avatar + name, contact lines and status pills. */
+/** Compact, sortable employee masterfile directory with a dedicated code column. */
 public class EmployeeTable extends JTable {
 
-    private static final String[] HEADERS = {"EMPLOYEE", "DEPARTMENT", "POSITION", "CONTACT", "DATE HIRED", "STATUS", ""};
-    private static final int[] WIDTHS = {300, 150, 190, 270, 130, 130, 56};
+    private static final String[] HEADERS = {"Code", "Employee", "Department", "Position", "Contact", "Date hired", "Status"};
+    private static final int[] WIDTHS = {105, 180, 135, 155, 220, 105, 105};
+    private static final int[] MIN_WIDTHS = {82, 120, 92, 110, 130, 88, 80};
 
     private final Model model = new Model();
     private final TableRowSorter<Model> sorter = new TableRowSorter<>(model);
@@ -21,26 +22,28 @@ public class EmployeeTable extends JTable {
         super();
         setModel(model);
         setRowSorter(sorter);
-        sorter.setSortable(6, false);
         sorter.setSortsOnUpdates(true);
         setOpaque(false);
         setShowGrid(false);
         setIntercellSpacing(new Dimension(0, 0));
-        setRowHeight(60);
+        setRowHeight(48);
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setFillsViewportHeight(true);
         setAutoResizeMode(AUTO_RESIZE_ALL_COLUMNS);
         setDefaultRenderer(String.class, new Cells());
         setFocusable(true);
-        for (int i = 0; i < WIDTHS.length; i++) getColumnModel().getColumn(i).setPreferredWidth(WIDTHS[i]);
-        getColumnModel().getColumn(WIDTHS.length - 1).setMaxWidth(56);
+        for (int i = 0; i < WIDTHS.length; i++) {
+            TableColumn c = getColumnModel().getColumn(i);
+            c.setPreferredWidth(WIDTHS[i]);
+            c.setMinWidth(MIN_WIDTHS[i]);
+        }
 
         JTableHeader header = getTableHeader();
         header.setOpaque(false);
         header.setReorderingAllowed(false);
-        header.setResizingAllowed(false);
+        header.setResizingAllowed(true);
         header.setDefaultRenderer(new HeaderCell());
-        header.setPreferredSize(new Dimension(10, 44));
+        header.setPreferredSize(new Dimension(10, 38));
         sorter.addRowSorterListener(e -> header.repaint());
 
         MouseAdapter hover = new MouseAdapter() {
@@ -139,143 +142,120 @@ public class EmployeeTable extends JTable {
         @Override public Object getValueAt(int r, int c) {
             Employee e = data.get(r);
             switch (c) {
-                case 0: return fullName(e);
-                case 1: return nz(e.getDepartment());
-                case 2: return nz(e.getPosition());
-                case 3: return nz(e.getEmail()) + " " + nz(e.getContactNo());
-                case 4: return nz(e.getDateHired());
-                case 5: return statusLabel(e.getStatus());
+                case 0: return nz(e.getEmpId());
+                case 1: return fullName(e);
+                case 2: return nz(e.getDepartment());
+                case 3: return nz(e.getPosition());
+                case 4: return nz(e.getEmail()) + " " + nz(e.getContactNo());
+                case 5: return nz(e.getDateHired());
+                case 6: return statusLabel(e.getStatus());
                 default: return "";
             }
         }
         @Override public boolean isCellEditable(int r, int c) { return false; }
     }
 
-    // ---------------- header cell ----------------
+    // ---------------- table rendering ----------------
     private class HeaderCell extends JComponent implements TableCellRenderer {
         private String text = "";
         private int col;
-        @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
+        @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean selected, boolean focus, int r, int c) {
             text = v == null ? "" : v.toString();
-            col = c;
+            col = t.convertColumnIndexToModel(c);
             return this;
         }
         @Override protected void paintComponent(Graphics g) {
-            Graphics2D g2 = Theme.smooth(g);
-            g2.setColor(Theme.CARD);
-            g2.fillRect(0, 0, getWidth(), getHeight());
-            g2.setColor(Theme.CARD_LINE);
-            g2.fillRect(0, getHeight() - 1, getWidth(), 1);
-            g2.setFont(Theme.sans(Font.BOLD, 11));
-            FontMetrics fm = g2.getFontMetrics();
-            int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-            g2.setColor(Theme.LABEL);
-            int end = Theme.drawTracked(g2, text, col == 0 ? 32 : 12, y, 1.3f);
-            java.util.List<? extends RowSorter.SortKey> keys = sorter.getSortKeys();
-            if (!keys.isEmpty() && keys.get(0).getColumn() == col) {
-                g2.setColor(Theme.TEAL_TEXT);
-                g2.drawString(keys.get(0).getSortOrder() == SortOrder.ASCENDING ? "\u25B2" : "\u25BC", end + 7, y);
-            }
-            g2.dispose();
+            Graphics2D p = Theme.smooth(g);
+            try {
+                p.setColor(Theme.WELL);
+                p.fillRect(0, 0, getWidth(), getHeight());
+                p.setColor(Theme.CARD_LINE);
+                p.fillRect(0, getHeight()-1, getWidth(), 1);
+                p.setFont(Theme.sans(Font.BOLD, 12));
+                p.setColor(Theme.LABEL);
+                FontMetrics fm = p.getFontMetrics();
+                int y = (getHeight() - fm.getHeight())/2 + fm.getAscent();
+                java.util.List<? extends RowSorter.SortKey> keys = sorter.getSortKeys();
+                boolean sorted = !keys.isEmpty() && keys.get(0).getColumn() == col
+                        && keys.get(0).getSortOrder() != SortOrder.UNSORTED;
+                String title = Theme.fit(fm, text, Math.max(0,getWidth() - (sorted ? 34 : 20)));
+                p.drawString(title, 10, y);
+                if (sorted) {
+                    p.setColor(Theme.TEAL_TEXT);
+                    int x = getWidth() - 14, cy = getHeight()/2;
+                    int direction = keys.get(0).getSortOrder() == SortOrder.ASCENDING ? -1 : 1;
+                    p.drawLine(x-3,cy-direction*2,x,cy+direction*2);
+                    p.drawLine(x,cy+direction*2,x+3,cy-direction*2);
+                }
+            } finally { p.dispose(); }
         }
     }
 
-    // ---------------- body cells ----------------
     private class Cells extends JComponent implements TableCellRenderer {
-        private Employee emp;
+        private Employee employee;
         private int col;
         private boolean selected, hovered;
-
-        @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int row, int c) {
-            emp = model.data.get(convertRowIndexToModel(row));
-            col = c;
-            selected = sel;
+        @Override public Component getTableCellRendererComponent(JTable t, Object value, boolean selected,
+                                                                 boolean focus, int row, int column) {
+            employee = model.data.get(t.convertRowIndexToModel(row));
+            this.selected = selected;
             hovered = row == hoverRow;
+            col = t.convertColumnIndexToModel(column);
             return this;
         }
-
-        private int baseline(FontMetrics fm, int centerY) {
-            return centerY - fm.getHeight() / 2 + fm.getAscent();
+        private int baseline(FontMetrics fm, int center) {
+            return center - fm.getHeight()/2 + fm.getAscent();
         }
-
+        private void line(Graphics2D p, String text, int x, int center, int size, int style, Color color, boolean mono) {
+            p.setFont(mono ? Theme.mono(style,size) : Theme.sans(style,size));
+            p.setColor(color);
+            FontMetrics fm = p.getFontMetrics();
+            p.drawString(Theme.fit(fm,nz(text),Math.max(0,getWidth()-x-9)),x,baseline(fm,center));
+        }
         @Override protected void paintComponent(Graphics g) {
-            if (emp == null) return;
-            Graphics2D g2 = Theme.smooth(g);
-            int w = getWidth(), h = getHeight();
-
-            if (selected) { g2.setColor(Theme.SELECT_ROW); g2.fillRect(0, 0, w, h); }
-            else if (hovered) { g2.setColor(Theme.HOVER_ROW); g2.fillRect(0, 0, w, h); }
-            g2.setColor(Theme.CARD_LINE);
-            g2.fillRect(0, h - 1, w, 1);
-
-            int padL = col == 0 ? 32 : 12;
-            int maxW = w - padL - 10;
-            FontMetrics fm;
-
-            switch (col) {
-                case 0: {
-                    int d = 34, ax = padL, ay = (h - d) / 2;
-                    g2.setColor(Theme.AVATAR_BG);
-                    g2.fillOval(ax, ay, d, d);
-                    g2.setFont(Theme.sans(Font.BOLD, 13));
-                    fm = g2.getFontMetrics();
-                    String ini = initials(emp);
-                    g2.setColor(Theme.AVATAR_FG);
-                    g2.drawString(ini, ax + (d - fm.stringWidth(ini)) / 2, ay + (d - fm.getHeight()) / 2 + fm.getAscent());
-
-                    int tx = ax + d + 12;
-                    g2.setFont(Theme.sans(Font.BOLD, 13));
-                    fm = g2.getFontMetrics();
-                    g2.setColor(Theme.TEXT);
-                    g2.drawString(Theme.fit(fm, fullName(emp), w - tx - 10), tx, baseline(fm, h / 2 - 9));
-                    g2.setFont(Theme.mono(Font.PLAIN, 11));
-                    fm = g2.getFontMetrics();
-                    g2.setColor(Theme.TEXT_SUBTLE);
-                    g2.drawString(emp.getEmpId(), tx, baseline(fm, h / 2 + 11));
-                    break;
+            if (employee == null) return;
+            Graphics2D p = Theme.smooth(g);
+            try {
+                int w = getWidth(), h = getHeight(), center = h/2;
+                p.setColor(selected ? Theme.SELECT_ROW : hovered ? Theme.HOVER_ROW : Theme.CARD);
+                p.fillRect(0,0,w,h);
+                p.setColor(Theme.CARD_LINE);
+                p.fillRect(0,h-1,w,1);
+                if (col == 0 && selected) {
+                    p.setColor(Theme.TEAL_TEXT);
+                    p.fillRect(0,0,3,h);
                 }
-                case 1:
-                case 2:
-                case 4: {
-                    String t = col == 1 ? emp.getDepartment() : col == 2 ? emp.getPosition() : emp.getDateHired();
-                    g2.setFont(Theme.sans(Font.PLAIN, 14));
-                    fm = g2.getFontMetrics();
-                    g2.setColor(Theme.TEXT_MUTED);
-                    g2.drawString(Theme.fit(fm, nz(t), maxW), padL, baseline(fm, h / 2));
-                    break;
+                switch (col) {
+                    case 0:
+                        line(p,employee.getEmpId(),10,center,12,Font.PLAIN,Theme.TEXT,true);
+                        break;
+                    case 1:
+                        line(p,fullName(employee),10,center,13,Font.BOLD,Theme.TEXT,false);
+                        break;
+                    case 2:
+                        line(p,employee.getDepartment(),10,center,13,Font.PLAIN,Theme.TEXT_MUTED,false);
+                        break;
+                    case 3:
+                        line(p,employee.getPosition(),10,center,13,Font.PLAIN,Theme.TEXT_MUTED,false);
+                        break;
+                    case 4:
+                        line(p,employee.getEmail(),10,center-8,12,Font.PLAIN,Theme.TEXT,false);
+                        line(p,prettyPhone(employee.getContactNo()),10,center+9,11,Font.PLAIN,Theme.TEXT_MUTED,false);
+                        break;
+                    case 5:
+                        line(p,employee.getDateHired(),10,center,12,Font.PLAIN,Theme.TEXT_MUTED,false);
+                        break;
+                    case 6:
+                        String status = statusLabel(employee.getStatus());
+                        Color color = "Active".equalsIgnoreCase(status) ? Theme.ACTIVE_FG
+                                : "On leave".equalsIgnoreCase(status) ? Theme.LEAVE_FG : Theme.OFF_FG;
+                        p.setColor(color);
+                        p.fillOval(10,center-3,6,6);
+                        line(p,status,23,center,12,Font.PLAIN,color,false);
+                        break;
+                    default: break;
                 }
-                case 3: {
-                    g2.setFont(Theme.sans(Font.PLAIN, 13));
-                    fm = g2.getFontMetrics();
-                    g2.setColor(Theme.TEXT_MUTED);
-                    g2.drawString(Theme.fit(fm, nz(emp.getEmail()), maxW), padL, baseline(fm, h / 2 - 9));
-                    g2.setFont(Theme.sans(Font.PLAIN, 12));
-                    fm = g2.getFontMetrics();
-                    g2.setColor(Theme.TEXT_SUBTLE);
-                    g2.drawString(prettyPhone(emp.getContactNo()), padL, baseline(fm, h / 2 + 11));
-                    break;
-                }
-                case 5: {
-                    String label = statusLabel(emp.getStatus());
-                    String key = label.toLowerCase();
-                    Color bg = Theme.OFF_BG, fg = Theme.OFF_FG;
-                    if (key.equals("active")) { bg = Theme.ACTIVE_BG; fg = Theme.ACTIVE_FG; }
-                    else if (key.startsWith("on")) { bg = Theme.LEAVE_BG; fg = Theme.LEAVE_FG; }
-                    g2.setFont(Theme.sans(Font.BOLD, 12));
-                    fm = g2.getFontMetrics();
-                    int pw = fm.stringWidth(label) + 24, ph = 25;
-                    g2.setColor(bg);
-                    g2.fillRoundRect(padL, (h - ph) / 2, pw, ph, ph, ph);
-                    g2.setColor(fg);
-                    g2.drawString(label, padL + 12, baseline(fm, h / 2));
-                    break;
-                }
-                default: {
-                    Icons.CHEVRON_RIGHT.paint(g2, w / 2f, h / 2f, 20,
-                            selected ? Theme.TEAL_TEXT : Theme.TEXT_SUBTLE);
-                }
-            }
-            g2.dispose();
+            } finally { p.dispose(); }
         }
     }
 }
